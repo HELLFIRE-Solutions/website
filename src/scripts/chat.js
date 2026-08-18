@@ -1,5 +1,14 @@
-const GREETING = "Hi — I'm the HELLFIRE agent. Ask me about the modules, contract specialists, or how an engagement starts.";
-const FALLBACK = "I'm offline right now — but a person who owns the outcome isn't. Book a call below and we'll pick this up directly.";
+const GREETING = "Hi — I'm the HELLFIRE agent. Ask me about the modules, contract specialists, or how an engagement starts. A human reviews every message, not just this bot.";
+const OFFLINE_FALLBACK = "I couldn't reach our backend just now — but a person who owns the outcome will still see this if you email hello@hellfire.ai directly.";
+const INBOX_ENDPOINT = '/api/inbox';
+
+const sessionId = (() => {
+  try {
+    return crypto.randomUUID();
+  } catch {
+    return `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  }
+})();
 
 const THEMES = {
   light: {
@@ -46,11 +55,29 @@ export function createChatController({ messagesEl, typingEl, inputEl, sendBtn, t
     sendBtn.disabled = true;
     renderMessages();
 
-    // No LLM backend is deployed yet for this static site (that arrives with
-    // the office-agent/RAG-01 modules) — respond with an honest fallback
-    // rather than fake a working AI reply.
-    await new Promise((resolve) => setTimeout(resolve, 700));
-    state.messages.push({ role: 'agent', text: FALLBACK });
+    let replyText = OFFLINE_FALLBACK;
+    try {
+      const res = await fetch(INBOX_ENDPOINT, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          message: text,
+          page_path: window.location.pathname,
+          session_id: sessionId,
+        }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data && typeof data.reply === 'string') {
+          replyText = data.reply;
+        }
+      }
+    } catch {
+      // Network/backend unreachable — OFFLINE_FALLBACK already set, and
+      // nothing here pretends the message was actually logged.
+    }
+
+    state.messages.push({ role: 'agent', text: replyText });
     state.typing = false;
     sendBtn.disabled = false;
     renderMessages();
