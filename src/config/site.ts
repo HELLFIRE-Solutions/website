@@ -64,8 +64,16 @@ export const publish = {
   treasury: false,
   /** Phone tile on /communicator (also needs `contact.phone`). */
   phone: false,
-  /** Products block on the home page (reserved for the next site change; unused now). */
-  products_block: false,
+  /**
+   * "Products" section on the home page (La Machine), its entry in llms.txt and
+   * the Product offer in the Organization JSON-LD on /. Off = none of them is built.
+   */
+  products_block: true,
+  /**
+   * "Visit lamachine.dev" link inside the products block (and in llms.txt).
+   * Off = no link and no button at all.
+   */
+  lamachine_link: false,
 };
 
 export const site = {

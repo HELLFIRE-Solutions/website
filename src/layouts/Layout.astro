@@ -17,8 +17,10 @@ interface Props {
   description: string;
   path?: string;
   extraSchema?: object[];
+  /** Offers added to the Organization JSON-LD as `makesOffer` (the home page passes its products). */
+  makesOffer?: object[];
 }
-const { title, description, path = '/', extraSchema = [] } = Astro.props;
+const { title, description, path = '/', extraSchema = [], makesOffer = [] } = Astro.props;
 const canonical = new URL(path, Astro.site);
 const ogImage = new URL('/images/logo-full.jpg', Astro.site);
 
@@ -57,6 +59,7 @@ const organizationSchema = {
     'GEO / AEO — AI-agent web visibility',
   ],
   sameAs: [contact.github, ...(contact.nostrUrl ? [contact.nostrUrl] : [])],
+  ...(makesOffer.length ? { makesOffer } : {}),
 };
 
 const websiteSchema = {

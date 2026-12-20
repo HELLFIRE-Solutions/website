@@ -204,7 +204,7 @@ pages in their narrative/nav order:
 
 | Page | Sections |
 |---|---|
-| `index.astro` | `01 — THE GAP`, `02 — WHAT WE DO`, `03 — STRATEGIC PARTNERS`, `04 — WHO IT'S FOR`, `05 — CONTACT` (numbers are computed: with `publish.partners` off, §03 is not rendered and the later sections move up) |
+| `index.astro` | `01 — THE GAP`, `02 — PRODUCTS`, `03 — WHAT WE DO`, `04 — STRATEGIC PARTNERS`, `05 — WHO IT'S FOR`, `06 — CONTACT` (numbers are computed: a section whose switch is off — `publish.products_block` for Products, `publish.partners` for Strategic Partners — is not rendered and the later sections move up) |
 | `partners.astro` | `06 — STRATEGIC PARTNERS`, `07 — WHAT YOU BRING`, `08 — HOW ADMISSION WORKS`, `09 — ELIGIBILITY`, `10 — APPLY` |
 | `treasury.astro` | `11 — TREASURY BALANCE`, `12 — BTC HOLDINGS`, `13 — VERIFIED TREASURY ADDRESSES`, `14 — CAPITAL ALLOCATION`, `15 — TRANSPARENCY REPORTS`, `16 — ROADMAP` |
 

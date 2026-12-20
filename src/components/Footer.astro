@@ -28,6 +28,7 @@ const { variant = 'full', maxWidth = '1200px' } = Astro.props;
       <div>
         <div class="col-label">SITE</div>
         <div class="col-links">
+          {publish.products_block && <a href="/#products">Products</a>}
           <a href="/#what">What we do</a>
           {publish.partners && <a href="/#trust">Partnership</a>}
           <a href="/#who">Who it's for</a>

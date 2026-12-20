@@ -5,11 +5,19 @@ import Footer from '../components/Footer.astro';
 import ChatWidget from '../components/ChatWidget.astro';
 import GithubIcon from '../components/GithubIcon.astro';
 import { contact, publish, bookingHref, bookingIsExternal } from '../config/site';
+import { productsSection, laMachine, laMachineDescription } from '../config/products';
 
 const githubBase = contact.github;
 
-// Section numbers follow the sections that are actually shown (§03 depends on a switch).
-const sectionIds = ['gap', 'what', ...(publish.partners ? ['trust'] : []), 'who', 'contact'];
+// Section numbers follow the sections that are actually shown (products and trust depend on switches).
+const sectionIds = [
+  'gap',
+  ...(publish.products_block ? ['products'] : []),
+  'what',
+  ...(publish.partners ? ['trust'] : []),
+  'who',
+  'contact',
+];
 const num = (id: string) => String(sectionIds.indexOf(id) + 1).padStart(2, '0');
 
 const modules = [
@@ -28,6 +36,16 @@ const segments = [
   { num: 'S-02', name: 'Tour operators & travel', desc: 'Small and mid-sized agencies that need a client-facing booking agent without third-party platforms.' },
   { num: 'S-03', name: 'Compliance-first companies', desc: "Where GDPR / AI Act compliance isn't a nice-to-have but a requirement of any vendor." },
 ];
+
+// Products in the Organization JSON-LD: name and description only (no price, no URL).
+const productOffers = publish.products_block
+  ? [
+      {
+        '@type': 'Offer',
+        itemOffered: { '@type': 'Product', name: laMachine.name, description: laMachineDescription },
+      },
+    ]
+  : [];
 
 const serviceCatalogSchema = {
   '@context': 'https://schema.org',
@@ -58,6 +76,7 @@ const serviceCatalogSchema = {
   description="Fast, trusted AI-agent implementation for mid-market business. Ready-to-deploy AI modules and AI-engineering outstaffing, DACH-first."
   path="/"
   extraSchema={[serviceCatalogSchema]}
+  makesOffer={productOffers}
 >
   <div class="page">
     <Header variant="full" />
@@ -121,6 +140,53 @@ const serviceCatalogSchema = {
         </div>
       </div>
     </section>
+
+    {publish.products_block && (
+    <section id="products" class="products-section" data-products-block>
+      <div class="section-inner">
+        <div class="section-label">{num('products')} &mdash; {productsSection.label}</div>
+        <h2 class="section-title">{productsSection.title}</h2>
+        <p class="section-lead">{productsSection.lead}</p>
+
+        <article class="product-panel" aria-labelledby="product-lamachine">
+          <div class="product-main">
+            <div class="module-num"><span class="dot"></span>{laMachine.tag}</div>
+            <h3 id="product-lamachine" class="product-name">{laMachine.name}</h3>
+            <div class="product-line">{laMachine.line}</div>
+            <p class="product-summary">{laMachine.summary}</p>
+            <p class="product-maker">{laMachine.maker}</p>
+            {publish.lamachine_link && (
+              <a href={laMachine.link.href} target="_blank" rel="noopener" class="product-link">{laMachine.link.label} &rarr;</a>
+            )}
+          </div>
+          <dl class="product-facts">
+            {laMachine.points.map((p) => (
+              <div class="product-fact">
+                <dt>{p.label}</dt>
+                <dd>{p.text}</dd>
+              </div>
+            ))}
+            <div class="product-fact">
+              <dt>{laMachine.agentsLabel}</dt>
+              <dd>
+                <ul class="product-agents">
+                  {laMachine.agents.map((a) => (
+                    <li><strong>{a.name}</strong>: {a.text}</li>
+                  ))}
+                </ul>
+              </dd>
+            </div>
+            <div class="product-fact">
+              <dt>{laMachine.stackLabel}</dt>
+              <dd class="product-stack">{laMachine.stack}</dd>
+            </div>
+          </dl>
+        </article>
+
+        <a href="#what" class="link-underline link-underline--tight products-modules-link">{productsSection.modulesLink} &darr;</a>
+      </div>
+    </section>
+    )}
 
     <section id="what" class="what-section">
       <div class="section-inner">
@@ -404,6 +470,71 @@ const serviceCatalogSchema = {
     margin: 0 0 16px;
   }
   .gap-cell p { line-height: 1.65; color: var(--muted); margin: 0; max-width: 44ch; }
+
+  /* Products */
+  .products-section { border-bottom: 1px solid var(--hairline); }
+  .product-panel {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 1px;
+    background: var(--hairline);
+    border: 1px solid var(--hairline);
+    border-top: 3px solid var(--gold);
+    margin-bottom: 32px;
+  }
+  .product-main, .product-facts { background: var(--bg); padding: clamp(24px, 4vw, 44px); }
+  .product-name {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: clamp(28px, 3.6vw, 42px);
+    line-height: 1.1;
+    margin: 0 0 10px;
+  }
+  .product-line {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--gold-dark);
+    margin-bottom: 24px;
+  }
+  .product-summary { line-height: 1.65; margin: 0 0 16px; max-width: 46ch; }
+  .product-maker { font-size: 14px; color: var(--muted); margin: 0; }
+  .product-link {
+    display: inline-block;
+    margin-top: 28px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--ink);
+    border-bottom: 2px solid var(--gold);
+    padding-bottom: 3px;
+  }
+  .product-link:hover { color: var(--gold-dark); }
+  .product-facts { margin: 0; display: flex; flex-direction: column; gap: 20px; }
+  .product-fact dt {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  .product-fact dd { margin: 0; font-size: 15px; line-height: 1.55; }
+  .product-agents { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+  .product-agents li { padding-left: 16px; position: relative; }
+  .product-agents li::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0.6em;
+    width: 6px;
+    height: 6px;
+    background: var(--gold);
+  }
+  .product-agents strong { font-weight: 600; }
+  .product-stack { font-family: var(--font-mono); font-size: 13px; color: var(--muted); }
+  .products-modules-link { display: inline-block; }
 
   /* What we do */
   .what-section { border-bottom: 1px solid var(--hairline); }

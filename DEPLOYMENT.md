@@ -15,6 +15,7 @@ Static site built with [Astro](https://astro.build) (`output: 'static'`) — no 
 - `legal` — company data for the Impressum. Empty fields render as a visible "noch nicht angegeben" marker on `/legal`.
 - `contact` — public channels (email, phone, booking link, Nostr, blog). An empty channel is not shown.
 - `publish` — switches. A page whose switch is `false` is not shipped: the build removes it from `dist/`, the sitemap and `llms.txt`, and its links disappear from the header, footer and home page.
+  `products_block` switches the home-page Products section (with its `llms.txt` entry and JSON-LD offer); `lamachine_link` switches the product-site link inside it. The build fails if the products block contains a banned word (`scripts/products-check.mjs`).
 
 ## Target
 

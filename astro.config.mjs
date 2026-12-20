@@ -2,7 +2,9 @@ import { defineConfig } from 'astro/config';
 import sitemap from '@astrojs/sitemap';
 import { rm, readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
-import { switchedPages } from './src/config/site.ts';
+import { switchedPages, publish } from './src/config/site.ts';
+import { laMachine, laMachineDescription } from './src/config/products.ts';
+import { checkProducts } from './scripts/products-check.mjs';
 
 // Pages switched off in src/config/site.ts (`publish`).
 const disabledPaths = Object.entries(switchedPages)
@@ -20,10 +22,21 @@ const llmsEntries = {
     '- [Treasury](https://hellfiresol.com/treasury): public treasury dashboard\n  (company-owned funds only).',
 };
 
+// llms.txt "## Products" section; inserted before "## What HELLFIRE does" when products_block is on.
+const llmsProducts = [
+  '## Products',
+  '',
+  `- **${laMachine.name}** (${laMachine.line}): ${laMachineDescription}` +
+    (publish.lamachine_link ? ` Product site: ${laMachine.link.href}` : ''),
+  '',
+  '',
+].join('\n');
+
 /**
  * Applies the publish switches to the build output: a switched-off page is
  * not shipped (its HTML is removed from dist/), and llms.txt lists exactly
- * the pages that are shipped. The sitemap is filtered below.
+ * the pages that are shipped. The sitemap is filtered below. The products
+ * block (home page, llms.txt, JSON-LD) follows `publish.products_block`.
  */
 function publishSwitches() {
   return {
@@ -46,8 +59,14 @@ function publishSwitches() {
           const next = llms.indexOf('\n## ', start + 1);
           const insertAt = next === -1 ? llms.length : next;
           llms = `${llms.slice(0, insertAt).trimEnd()}\n${enabled.join('\n')}\n${llms.slice(insertAt)}`;
-          await writeFile(llmsPath, llms);
         }
+        if (publish.products_block) {
+          const at = llms.indexOf('## What HELLFIRE does');
+          llms = at === -1 ? `${llms.trimEnd()}\n\n${llmsProducts}` : `${llms.slice(0, at)}${llmsProducts}${llms.slice(at)}`;
+        }
+        await writeFile(llmsPath, llms);
+        // Fails the build when the products block holds a banned word (scripts/products-check.mjs).
+        await checkProducts({ distDir, publish, logger });
       },
     },
   };
