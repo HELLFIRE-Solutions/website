@@ -51,7 +51,8 @@ weight, size, and the gold accent — not additional colors.
 
 ## 2. Typography
 
-Three typefaces, loaded once in `Layout.astro:87-90` via Google Fonts:
+Three typefaces, self-hosted: `Layout.astro` imports the `@fontsource` packages (bundled into
+`/_astro/`, no request to Google). Families and weights:
 
 ```
 Chakra Petch:wght@500;600;700
@@ -132,9 +133,10 @@ brand mark's sibling elements. Treat this as the site's standard "bullet"/live-i
   `font-family: var(--font-display)`, weight 600, hover inverts to `background: var(--ink)`,
   `color: var(--bg)`. This exact hover-invert behavior is the site's only button interaction
   pattern — reuse it rather than a new hover treatment.
-- **Small variants** exist only on `legal.astro`'s cookie panel: `.btn-gold-small` (filled) and
-  `.btn-outline-small` (`border: 1px solid var(--ink)`, transparent fill) — same
-  font/weight/letter-spacing as `.btn-gold`, smaller padding.
+- **Small variants** (`.btn-gold-small` filled, `.btn-outline-small` outlined; same
+  font/weight/letter-spacing as `.btn-gold`, smaller padding) were used only by the former
+  cookie-consent panel on `legal.astro`. That panel was replaced by a plain statement because the
+  site sets no cookies; reuse the spec if a small button is needed again.
 - **Text links with underline accent** — `.link-underline`: mono font, bottom border, used for
   secondary CTAs ("SEE THE TWO PATHS ↓", "HOW PARTNERSHIP WORKS →").
 
@@ -162,22 +164,23 @@ on `treasury.astro` and `legal.astro`:
 
 - **`.empty-panel`** (treasury) — `border: 1px dashed rgba(20,20,20,0.2)`, no fill, used for
   whole sections not yet live (verified addresses, capital allocation, transparency reports).
-- **`.placeholder`** (legal) — inline `font-family: var(--font-mono)`, `color: var(--gold-dark)`
-  spans wrapped in `[Brackets like this]`, used for unfilled legal fields (Handelsregister
-  number, Geschäftsführer name, etc.) inside otherwise-real paragraph text.
+- **`.missing`** (legal) — inline mono span with a dashed gold border reading
+  "noch nicht angegeben", rendered automatically for every empty field in `src/config/site.ts`
+  (Handelsregister number, Geschäftsführung, etc.). **`.review`** marks a statement that still
+  needs legal review ("Rechtlich zu prüfen: …").
 
 Both deliberately avoid making unfinished content look finished — never style a placeholder to
 match real/live content. `treasury.astro` additionally timestamps every static figure with a
-`.stamp` element ("Last updated: {date} · static") so visitors can tell live data (BTC price,
-labeled "· live") from dated static content at a glance — reuse this stamp pattern for any
+`.stamp` element ("Last updated: {date} · static") so visitors can tell live data (labeled
+"· live"; the BTC price feed is off while the treasury is unfunded) from dated static content at a glance — reuse this stamp pattern for any
 future page that mixes live and static figures.
 
 ### 4.8 Status / audit badges
 
-Bordered, uppercase, mono-font tags communicating a live/compliance state:
-`ChatWidget.astro`'s `.chat-status` ("LIVE — HUMAN-REVIEWED, NOT AUTONOMOUS") and
-`communicator.astro`'s `.badge`/`.badge--muted` pair ("EU AI ACT — AUDITED", "GDPR —
-COMPLIANT" vs. muted/unconfirmed ones like "SOC 2 TYPE II"). The muted variant
+Bordered, uppercase, mono-font tags communicating a state:
+`ChatWidget.astro`'s `.chat-status` ("GOES TO OUR INBOX — READ BY A PERSON") and
+`communicator.astro`'s `.badge`/`.badge--muted` pair (facts checkable in the code, such as
+"NO ANALYTICS · NO COOKIES", vs. muted not-yet states such as "EU AI ACT — IN PREPARATION"). The muted variant
 (`border-color: rgba(20,20,20,0.3)`, `color: var(--muted)`) is specifically for
 claims that are not yet true/verified — same honesty principle as §4.7's empty-state pattern,
 applied to a single badge instead of a whole section. Do not badge a claim as active/audited
@@ -201,7 +204,7 @@ pages in their narrative/nav order:
 
 | Page | Sections |
 |---|---|
-| `index.astro` | `01 — THE GAP`, `02 — WHAT WE DO`, `03 — STRATEGIC PARTNERS`, `04 — WHO IT'S FOR`, `05 — CONTACT` |
+| `index.astro` | `01 — THE GAP`, `02 — WHAT WE DO`, `03 — STRATEGIC PARTNERS`, `04 — WHO IT'S FOR`, `05 — CONTACT` (numbers are computed: with `publish.partners` off, §03 is not rendered and the later sections move up) |
 | `partners.astro` | `06 — STRATEGIC PARTNERS`, `07 — WHAT YOU BRING`, `08 — HOW ADMISSION WORKS`, `09 — ELIGIBILITY`, `10 — APPLY` |
 | `treasury.astro` | `11 — TREASURY BALANCE`, `12 — BTC HOLDINGS`, `13 — VERIFIED TREASURY ADDRESSES`, `14 — CAPITAL ALLOCATION`, `15 — TRANSPARENCY REPORTS`, `16 — ROADMAP` |
 
@@ -215,12 +218,13 @@ homepage → partners → treasury flow, reached via footer/nav the same way), c
 from `17`, don't restart at `01`.
 
 **Explicit exception — `communicator.astro` and `legal.astro` are not part of this sequence.**
-- `communicator.astro` uses its own **local, page-scoped** `01–06` numbering on individual
-  tiles (`.tile-label`, e.g. `"01 — EMAIL"` through `"06 — MEET"`) — restarts at 1, and several
+- `communicator.astro` uses its own **local, page-scoped** numbering on individual
+  tiles (`.tile-label`, e.g. `"01 — EMAIL"` … `"MEET"`), computed from the channels that are
+  configured in `src/config/site.ts` — restarts at 1, and several
   tiles (chat, gold panel, HUD, audit, status) carry no number at all. This is a different
   numbering *purpose* (labeling grid tiles, not page sections) rather than a continuation.
 - `legal.astro` uses no numeric section-label system at all. Its `.legal-eyebrow` slots instead
-  carry the actual German statute citation (`§ 5 TMG / § 18 MStV`, `DSGVO / GDPR`, etc.) — the
+  carry the actual German statute citation (`§ 5 DDG / § 18 MStV`, `DSGVO / GDPR`, etc.) — the
   numbering that matters there is legal, not editorial.
 
 This split (narrative pages numbered sequentially; utility pages either locally numbered or
