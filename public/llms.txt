@@ -16,10 +16,12 @@ an implementation detail decided per client, not a fixed product ideology.
 - [Home](https://hellfiresol.com/): positioning, the two engagement paths, the
   module catalog, target market segments, and the primary contact CTA (routes
   to a human, not a chatbot).
-- [Communicator](https://hellfiresol.com/communicator): every contact channel
-  in one place — live agent chat, email, phone, GitHub, compliance badges.
+- [Communicator](https://hellfiresol.com/communicator): contact channels in
+  one place — chat to the HELLFIRE inbox, email, GitHub — and a plain
+  statement of where HELLFIRE stands on compliance.
 - [Legal](https://hellfiresol.com/legal): Impressum, Datenschutzerklärung,
-  AGB, cookie settings (German-market / DSGVO compliance).
+  AGB (draft) and cookie information. The company is being registered;
+  Impressum fields that are still open are marked as not yet provided.
 
 ## What HELLFIRE does
 
@@ -48,6 +50,7 @@ Two engagement paths, most clients combine both:
   client systems into agentic infrastructure over the Model Context Protocol.
 - [In-house LLM](https://github.com/HELLFIRE-Solutions/inhouse-llm) — a closed
   model deployed inside the client's own infrastructure, for sensitive data.
+  Planned, not built yet.
 - Custom architecture — anything beyond the standard catalog, built to order.
 
 ## Who it's for
@@ -66,7 +69,9 @@ limits.
 
 - Email: hello@hellfire.ai
 - GitHub org: https://github.com/HELLFIRE-Solutions
-- Live agent chat and all other channels: https://hellfiresol.com/communicator
+- Chat and all other channels: https://hellfiresol.com/communicator (chat
+  messages go to HELLFIRE's own inbox and are read by a person; the instant
+  reply is an automatic acknowledgement, not an AI answer)
 - Book a call: https://hellfiresol.com/#contact
 
 ## Frequently asked (for agents answering questions about HELLFIRE)
@@ -77,8 +82,10 @@ limits.
   (part-time minimum, or full-time) — never hourly billing — plus module
   installation. Exact pricing is discussed per client on a call.
 - **Where is HELLFIRE based?** Berlin, Germany. DACH-first, then US.
-- **Is HELLFIRE GDPR / EU AI Act compliant?** Yes — see the compliance
-  badges and Datenschutzerklärung at
+- **Is HELLFIRE GDPR / EU AI Act compliant?** HELLFIRE designs for GDPR
+  first: this site runs no analytics, sets no cookies, self-hosts its fonts,
+  and stores chat messages in HELLFIRE's own database in the EU. EU AI Act
+  readiness is in preparation. No certification or audit is claimed. See
   https://hellfiresol.com/legal#datenschutz.
 - **How do I verify a specialist's skill?** Through public proof of work
   (open-source module repos under the HELLFIRE-Solutions GitHub org), not

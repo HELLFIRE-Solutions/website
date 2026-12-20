@@ -1,5 +1,10 @@
-const GREETING = "Hi — I'm the HELLFIRE agent. Ask me about the modules, contract specialists, or how an engagement starts. A human reviews every message, not just this bot.";
-const OFFLINE_FALLBACK = "I couldn't reach our backend just now — but a person who owns the outcome will still see this if you email hello@hellfire.ai directly.";
+import { contact } from '../config/site';
+
+// What the chat really does (gtm-agent inbox): every message is stored in our
+// own database in the EU, sorted by keyword rules, and answered with a fixed
+// acknowledgement. No AI model reads it; a person follows up.
+const GREETING = "Hi — this chat goes straight to the HELLFIRE inbox. Ask about the modules, contract specialists, or how an engagement starts, and add your email if you want a written answer. A person reads every message; the instant reply is only an automatic acknowledgement.";
+const OFFLINE_FALLBACK = `I couldn't reach our inbox just now — please email ${contact.email} directly and a person will answer.`;
 const INBOX_ENDPOINT = '/api/inbox';
 
 const sessionId = (() => {

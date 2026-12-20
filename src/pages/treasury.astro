@@ -106,23 +106,17 @@ const roadmap = [
           </div>
         </div>
 
+        <!-- The live BTC price feed (a browser request to a third-party price API) is off
+             while the treasury holds nothing: no third-party request is made from this page.
+             If a feed is added at activation, disclose it in the Datenschutzerklärung (/legal). -->
         <div class="price-panel">
-          <div class="price-panel-label">LIVE MARKET REFERENCE PRICE</div>
+          <div class="price-panel-label">MARKET REFERENCE PRICE</div>
           <p class="price-panel-note">
-            Not a treasury holding — shown to demonstrate the live price feed this dashboard will
-            use once the treasury is funded.
+            No live price feed while the treasury is not funded. There is nothing to value yet, and
+            this page makes no request to any third-party service. A reference price will be added
+            at activation, together with its source.
           </p>
-          <div class="price-row">
-            <div class="price-cell">
-              <div class="price-ccy">BTC/USD</div>
-              <div class="price-value" id="btc-usd">Loading&hellip;</div>
-            </div>
-            <div class="price-cell">
-              <div class="price-ccy">BTC/EUR</div>
-              <div class="price-value" id="btc-eur">Loading&hellip;</div>
-            </div>
-          </div>
-          <div class="stamp" id="btc-price-updated">Fetching live price from CoinGecko&hellip;</div>
+          <div class="stamp">Static text &middot; no live data</div>
         </div>
 
         <p class="policy-note">
@@ -351,35 +345,3 @@ const roadmap = [
   }
   .roadmap-text { line-height: 1.6; max-width: 68ch; }
 </style>
-
-<script>
-  const usdEl = document.getElementById('btc-usd');
-  const eurEl = document.getElementById('btc-eur');
-  const updatedEl = document.getElementById('btc-price-updated');
-
-  async function loadBtcPrice() {
-    try {
-      const res = await fetch(
-        'https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd,eur&include_last_updated_at=true'
-      );
-      if (!res.ok) throw new Error(`CoinGecko responded ${res.status}`);
-      const data = await res.json();
-      const btc = data.bitcoin;
-      if (!btc) throw new Error('Unexpected response shape');
-
-      if (usdEl) usdEl.textContent = `$${btc.usd.toLocaleString('en-US', { maximumFractionDigits: 0 })}`;
-      if (eurEl) eurEl.textContent = `€${btc.eur.toLocaleString('en-US', { maximumFractionDigits: 0 })}`;
-
-      if (updatedEl) {
-        const ts = btc.last_updated_at ? new Date(btc.last_updated_at * 1000) : new Date();
-        updatedEl.textContent = `Last updated: ${ts.toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' })} UTC · live, source: CoinGecko`;
-      }
-    } catch (err) {
-      if (usdEl) usdEl.textContent = 'Unavailable';
-      if (eurEl) eurEl.textContent = 'Unavailable';
-      if (updatedEl) updatedEl.textContent = 'Live price temporarily unavailable · not sourced';
-    }
-  }
-
-  loadBtcPrice();
-</script>

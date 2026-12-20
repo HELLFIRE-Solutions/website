@@ -8,31 +8,33 @@
 
 Static site built with [Astro](https://astro.build) (`output: 'static'`) — no server runtime needed at request time. `npm run build` produces plain HTML/CSS/JS in `dist/`.
 
+## Before a deploy: site configuration
+
+`src/config/site.ts` is the one file to check before every deploy:
+
+- `legal` — company data for the Impressum. Empty fields render as a visible "noch nicht angegeben" marker on `/legal`.
+- `contact` — public channels (email, phone, booking link, Nostr, blog). An empty channel is not shown.
+- `publish` — switches. A page whose switch is `false` is not shipped: the build removes it from `dist/`, the sitemap and `llms.txt`, and its links disappear from the header, footer and home page.
+  `products_block` switches the home-page Products section (with its `llms.txt` entry and JSON-LD offer); `lamachine_link` switches the product-site link inside it. The build fails if the products block contains a banned word (`scripts/products-check.mjs`).
+
 ## Target
 
-Shared DigitalOcean droplet from session 02 (`164.90.235.66`, EU region `fra1`, nginx). Site files live at `/var/www/hellfiresol.com/html/`, owned by the `hellfire` deploy user (world-readable so the nginx worker, running as `www-data`, can serve them without group membership changes).
-
-nginx vhost: `/etc/nginx/sites-available/hellfiresol.com` (already existed from session 02's domain setup — HTTP→HTTPS redirect + TLS already wired). TLS cert (Let's Encrypt, auto-renewing) covers both `hellfiresol.com` and `www.hellfiresol.com`.
+An nginx host in the EU, behind Cloudflare, with a TLS certificate (Let's Encrypt, auto-renewing) for `hellfiresol.com` and `www.hellfiresol.com` and an HTTP→HTTPS redirect. The deploy host and user come from the repo's GitHub Actions variables; the webroot is set in the deploy workflow. Server access details are not kept in this repository.
 
 ## CI/CD
 
-`.github/workflows/deploy.yml` builds and rsyncs `dist/` to `/var/www/hellfiresol.com/html/` over SSH on every push to `main`, using the org-level secrets/vars from session 02:
+`.github/workflows/deploy.yml` builds and rsyncs `dist/` to the host over SSH on every push to `main`, using organisation-level GitHub Actions settings:
 
-- `secrets.HELLFIRE_DEPLOY_KEY` — private half of the `hellfire` deploy keypair
-- `vars.HELLFIRE_DEPLOY_HOST` — `164.90.235.66`
-- `vars.HELLFIRE_DEPLOY_USER` — `hellfire`
+- `secrets.HELLFIRE_DEPLOY_KEY` — private half of the deploy keypair
+- `vars.HELLFIRE_DEPLOY_HOST` — the deploy host
+- `vars.HELLFIRE_DEPLOY_USER` — the deploy user
 
-The `hellfire` user's authorized_keys and the target directory ownership were already correctly set up for this — no further server changes needed for future deploys via this workflow.
+A push to `main` therefore deploys to production. Work on a branch and merge only when the change should go live.
 
 ## Manual deploy (if ever needed outside CI)
 
-```
-npm run build
-tar czf /tmp/dist.tar.gz -C dist .
-scp /tmp/dist.tar.gz tetapi:/tmp/
-ssh tetapi "sudo -u hellfire tar xzf /tmp/dist.tar.gz -C /var/www/hellfiresol.com/html && rm /tmp/dist.tar.gz"
-```
+Build locally with `npm ci && npm run build`, then copy the contents of `dist/` to the webroot on the deploy host as the deploy user (same host, user and path as the workflow). Ask the server owner for access; it is not documented here.
 
 ## Rollback
 
-The pre-launch placeholder page was backed up to `/var/www/hellfiresol.com/html.bak/` on the server before the first real deploy.
+Revert the commit on `main`; the push redeploys the previous state. The server keeps a backup of the pre-launch placeholder page; its location is known to the server owner.

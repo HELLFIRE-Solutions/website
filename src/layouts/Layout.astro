@@ -1,13 +1,26 @@
 ---
+// Fonts are self-hosted (bundled from @fontsource into /_astro/): no request
+// leaves for Google. Same families and weights as the original design.
+import '@fontsource/chakra-petch/500.css';
+import '@fontsource/chakra-petch/600.css';
+import '@fontsource/chakra-petch/700.css';
+import '@fontsource/inter/400.css';
+import '@fontsource/inter/500.css';
+import '@fontsource/inter/600.css';
+import '@fontsource/jetbrains-mono/400.css';
+import '@fontsource/jetbrains-mono/500.css';
 import '../styles/global.css';
+import { contact, legal, site } from '../config/site';
 
 interface Props {
   title: string;
   description: string;
   path?: string;
   extraSchema?: object[];
+  /** Offers added to the Organization JSON-LD as `makesOffer` (the home page passes its products). */
+  makesOffer?: object[];
 }
-const { title, description, path = '/', extraSchema = [] } = Astro.props;
+const { title, description, path = '/', extraSchema = [], makesOffer = [] } = Astro.props;
 const canonical = new URL(path, Astro.site);
 const ogImage = new URL('/images/logo-full.jpg', Astro.site);
 
@@ -15,13 +28,14 @@ const organizationSchema = {
   '@context': 'https://schema.org',
   '@type': 'Organization',
   '@id': 'https://hellfiresol.com/#organization',
-  name: 'HELLFIRE AI Solutions',
-  legalName: 'HELLFIRE AI Solutions',
+  name: site.name,
+  // legalName only once the legal form is registered (src/config/site.ts).
+  ...(legal.legalForm ? { legalName: `${legal.companyName} ${legal.legalForm}` } : {}),
   url: 'https://hellfiresol.com',
   slogan: 'We install an AI department into your business.',
   description:
     'Fast, trusted AI-agent implementation for mid-market business: ready-to-deploy AI modules and AI-engineering outstaffing.',
-  email: 'hello@hellfire.ai',
+  email: contact.email,
   logo: 'https://hellfiresol.com/images/logo-symbol.jpg',
   image: 'https://hellfiresol.com/images/logo-full.jpg',
   areaServed: ['DE', 'AT', 'CH', 'US'],
@@ -32,7 +46,7 @@ const organizationSchema = {
   },
   contactPoint: {
     '@type': 'ContactPoint',
-    email: 'hello@hellfire.ai',
+    email: contact.email,
     contactType: 'sales',
     url: 'https://hellfiresol.com/communicator',
     areaServed: ['DE', 'AT', 'CH', 'US'],
@@ -44,7 +58,8 @@ const organizationSchema = {
     'Model Context Protocol',
     'GEO / AEO — AI-agent web visibility',
   ],
-  sameAs: ['https://github.com/HELLFIRE-Solutions'],
+  sameAs: [contact.github, ...(contact.nostrUrl ? [contact.nostrUrl] : [])],
+  ...(makesOffer.length ? { makesOffer } : {}),
 };
 
 const websiteSchema = {
@@ -63,7 +78,9 @@ const jsonLdBlocks = [organizationSchema, websiteSchema, ...extraSchema];
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <link rel="icon" type="image/jpeg" href="/images/logo-symbol.jpg" />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="canonical" href={canonical} />
     <title>{title}</title>
     <meta name="description" content={description} />
@@ -81,13 +98,6 @@ const jsonLdBlocks = [organizationSchema, websiteSchema, ...extraSchema];
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={ogImage} />
-
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap"
-      rel="stylesheet"
-    />
 
     {jsonLdBlocks.map((block) => (
       <script type="application/ld+json" set:html={JSON.stringify(block)} is:inline />

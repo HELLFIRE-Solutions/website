@@ -8,6 +8,10 @@ First testbed for the [UNI Tag](../uni-tag) module (llms.txt, structured data) �
 
 **Status:** live — **https://hellfiresol.com**. Three pages done (Landing, Communicator, Legal), pixel-fidelity to the design handoff. `llms.txt` + schema.org (Organization JSON-LD) added. CI/CD (`.github/workflows/deploy.yml`) deploys `dist/` to the server on push to `main`. Details — [DEPLOYMENT.md](./DEPLOYMENT.md).
 
+## Configuration
+
+Company legal data, public contact channels and the page switches live in one file, `src/config/site.ts` (see [DEPLOYMENT.md](./DEPLOYMENT.md#before-a-deploy-site-configuration)).
+
 ## Development
 
 ```
