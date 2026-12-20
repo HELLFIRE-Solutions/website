@@ -4,8 +4,13 @@ import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import ChatWidget from '../components/ChatWidget.astro';
 import GithubIcon from '../components/GithubIcon.astro';
+import { contact, publish, bookingHref, bookingIsExternal } from '../config/site';
 
-const githubBase = 'https://github.com/HELLFIRE-Solutions';
+const githubBase = contact.github;
+
+// Section numbers follow the sections that are actually shown (§03 depends on a switch).
+const sectionIds = ['gap', 'what', ...(publish.partners ? ['trust'] : []), 'who', 'contact'];
+const num = (id: string) => String(sectionIds.indexOf(id) + 1).padStart(2, '0');
 
 const modules = [
   { num: 'M-01', name: 'Office agent', slug: 'office-agent', desc: 'Email, document workflows, internal knowledge base.' },
@@ -13,7 +18,8 @@ const modules = [
   { num: 'M-03', name: 'RAG kit', slug: 'rag-01', desc: "Search and answers grounded in the company's private data." },
   { num: 'M-04', name: 'Agentic-Web Tag', slug: 'uni-tag', desc: 'Makes your site and catalog visible to other AI agents.' },
   { num: 'M-05', name: 'MCP server', slug: 'mcp-dev', desc: 'Connects your systems into agentic infrastructure.' },
-  { num: 'M-06', name: 'In-house LLM', slug: 'inhouse-llm', desc: 'A closed model inside the company — for sensitive data.' },
+  // Status per the module repo (README: "WIP — not started"), so it is not presented as ready.
+  { num: 'M-06', name: 'In-house LLM', slug: 'inhouse-llm', desc: 'A closed model inside the company — for sensitive data.', status: 'Planned — not built yet' },
   { num: 'M-07', name: 'Custom architecture', slug: '', desc: 'Anything beyond the standard catalog — built to order.' },
 ];
 
@@ -40,7 +46,7 @@ const serviceCatalogSchema = {
         itemOffered: {
           '@type': 'Service',
           name: m.name,
-          description: m.desc,
+          description: m.status ? `${m.desc} (${m.status})` : m.desc,
           url: `${githubBase}/${m.slug}`,
         },
       })),
@@ -94,7 +100,7 @@ const serviceCatalogSchema = {
 
     <section class="gap-section">
       <div class="section-inner">
-        <div class="section-label">01 &mdash; THE GAP</div>
+        <div class="section-label">{num('gap')} &mdash; THE GAP</div>
         <div class="gap-grid">
           <div class="gap-cell">
             <div class="gap-tag">WITHOUT IMPLEMENTATION</div>
@@ -118,11 +124,11 @@ const serviceCatalogSchema = {
 
     <section id="what" class="what-section">
       <div class="section-inner">
-        <div class="section-label">02 &mdash; WHAT WE DO</div>
+        <div class="section-label">{num('what')} &mdash; WHAT WE DO</div>
         <h2 class="section-title">Two ways to work with us.</h2>
         <p class="section-lead">
           We install a ready-made AI agent into your business — or place our AI engineers on your
-          team. Most clients combine both.
+          team. You can combine both.
         </p>
 
         <div class="path-row">
@@ -135,6 +141,7 @@ const serviceCatalogSchema = {
             <a href={m.slug ? `${githubBase}/${m.slug}` : githubBase} target="_blank" rel="noopener" class="module-card">
               <div class="module-num"><span class="dot"></span>{m.num}</div>
               <div class="module-name">{m.name}</div>
+              {m.status && <div class="module-status">{m.status}</div>}
               <div class="module-desc">{m.desc}</div>
               <div class="module-repo">
                 <GithubIcon />
@@ -181,10 +188,11 @@ const serviceCatalogSchema = {
       </div>
     </section>
 
+    {publish.partners && (
     <section id="trust" class="trust-section">
       <div class="section-inner trust-grid">
         <div>
-          <div class="section-label">03 &mdash; STRATEGIC PARTNERS</div>
+          <div class="section-label">{num('trust')} &mdash; STRATEGIC PARTNERS</div>
           <h2 class="trust-title">Backed by more than capital.</h2>
         </div>
         <div class="trust-copy">
@@ -201,10 +209,11 @@ const serviceCatalogSchema = {
         </div>
       </div>
     </section>
+    )}
 
     <section id="who" class="who-section">
       <div class="section-inner">
-        <div class="section-label">04 &mdash; WHO IT'S FOR</div>
+        <div class="section-label">{num('who')} &mdash; WHO IT'S FOR</div>
         <h2 class="section-title">First wave.</h2>
         <div class="segments-grid">
           {segments.map((s) => (
@@ -231,13 +240,17 @@ const serviceCatalogSchema = {
     <section id="contact" class="cta-section">
       <div class="section-inner cta-grid">
         <div>
-          <div class="section-label section-label--gold">05 &mdash; CONTACT</div>
+          <div class="section-label section-label--gold">{num('contact')} &mdash; CONTACT</div>
           <h2 class="cta-title">The outcome has a name and a face. Meet them.</h2>
           <p class="cta-lead">
             When we reach out, that outreach is already an example of what we install. See it
             working before you commit to anything.
           </p>
-          <a href="https://cal.com" target="_blank" rel="noopener" class="btn-gold">BOOK A CALL</a>
+          {bookingIsExternal ? (
+            <a href={bookingHref} target="_blank" rel="noopener" class="btn-gold">BOOK A CALL</a>
+          ) : (
+            <a href={bookingHref} class="btn-gold">BOOK A CALL BY EMAIL</a>
+          )}
         </div>
         <img src="/images/logo-full.jpg" alt="HELLFIRE AI Solutions" class="cta-logo" />
       </div>
@@ -473,6 +486,14 @@ const serviceCatalogSchema = {
     margin-bottom: 8px;
   }
   .module-name--muted { color: var(--muted); }
+  .module-status {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--gold-dark);
+    margin: -4px 0 8px;
+  }
   .module-desc { font-size: 14px; line-height: 1.55; color: var(--muted); margin-bottom: 16px; }
   .tell-us { color: var(--gold-dark); border-bottom: 1px solid rgba(184, 134, 11, 0.4); }
   .tell-us:hover { color: var(--ink); }

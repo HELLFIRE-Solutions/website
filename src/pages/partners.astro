@@ -295,6 +295,8 @@ const steps = [
 </style>
 
 <script>
+  import { contact } from '../config/site';
+
   const form = document.getElementById('partner-form') as HTMLFormElement;
 
   form.addEventListener('submit', (e) => {
@@ -314,6 +316,6 @@ const steps = [
       background || '(none provided)',
     ].join('\n');
 
-    window.location.href = `mailto:hello@hellfire.ai?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    window.location.href = `mailto:${contact.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
   });
 </script>

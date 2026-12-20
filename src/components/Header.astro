@@ -1,5 +1,6 @@
 ---
 import BrandMark from './BrandMark.astro';
+import { publish } from '../config/site';
 
 interface Props {
   variant?: 'full' | 'back';
@@ -16,7 +17,7 @@ const { variant = 'full', maxWidth = '1200px' } = Astro.props;
     {variant === 'full' ? (
       <nav class="nav-full">
         <a href="#what">What we do</a>
-        <a href="#trust">Trust</a>
+        {publish.partners && <a href="#trust">Trust</a>}
         <a href="/communicator">Contacts</a>
         <a class="btn-message" id="open-chat" href="#">Message us</a>
       </nav>
