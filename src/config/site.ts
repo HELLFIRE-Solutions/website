@@ -60,7 +60,7 @@ export const legal: {
 
 export const contact = {
   /** Public contact email used across the site, the chat fallback and security.txt. */
-  email: 'hello@hellfire.ai',
+  email: 'hello@hellfiresol.com',
   /** Public phone. Shown only when `publish.phone` is true AND this is filled in. */
   phone: '',
   /** Booking page (e.g. a personal cal.com link). Empty = "Book a call" opens an email. */

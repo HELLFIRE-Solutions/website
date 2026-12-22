@@ -67,7 +67,7 @@ limits.
 
 ## Contact
 
-- Email: hello@hellfire.ai
+- Email: hello@hellfiresol.com
 - GitHub org: https://github.com/HELLFIRE-Solutions
 - Chat and all other channels: https://hellfiresol.com/communicator (chat
   messages go to HELLFIRE's own inbox and are read by a person; the instant
