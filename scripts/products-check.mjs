@@ -3,8 +3,10 @@
  *
  * Reads the built dist/index.html and dist/llms.txt and throws, which fails
  * `npm run build`, when:
- *   - products_block is on and the block, its llms.txt section or its JSON-LD
- *     Product contains a banned word (prices, hosting, ...), including the
+ *   - products_block is on and the block, its llms.txt section, its JSON-LD
+ *     Product or the product copy outside the block (elements marked
+ *     data-products-extra: hero link, header nav link, "What we do" PATH 3)
+ *     contains a banned word (prices, hosting, ...), including the
  *     optional local list in .private-banned-words (see below);
  *   - lamachine_link is off and any of them mentions lamachine.dev;
  *   - products_block is on and the block is missing, or it is off and any
@@ -47,6 +49,7 @@ async function readLocalList() {
 const escapeRe = (w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 const BLOCK_MARK = 'data-products-block';
+const EXTRA_MARK = 'data-products-extra';
 const LLMS_HEADING = '## Products';
 
 /** The rendered <section data-products-block> ... </section>, or '' when absent. */
@@ -56,6 +59,33 @@ function extractBlock(html) {
   const start = html.lastIndexOf('<section', at);
   const end = html.indexOf('</section>', at);
   return html.slice(start, end + '</section>'.length);
+}
+
+/**
+ * Every element marked data-products-extra (outside the block), joined, or ''
+ * when there is none. Each element runs to its matching closing tag.
+ */
+function extractExtras(html) {
+  const found = [];
+  let at = html.indexOf(EXTRA_MARK);
+  while (at !== -1) {
+    const start = html.lastIndexOf('<', at);
+    const tag = /^<([a-z0-9]+)/i.exec(html.slice(start))[1].toLowerCase();
+    const re = new RegExp(`<(/?)${tag}\\b[^>]*>`, 'gi');
+    re.lastIndex = start;
+    let depth = 0;
+    let end = html.length;
+    for (let m = re.exec(html); m; m = re.exec(html)) {
+      depth += m[1] ? -1 : 1;
+      if (depth === 0) {
+        end = m.index + m[0].length;
+        break;
+      }
+    }
+    found.push(html.slice(start, end));
+    at = html.indexOf(EXTRA_MARK, end);
+  }
+  return found.join('\n');
 }
 
 /** The Organization JSON-LD `makesOffer` value, serialised, or '' when absent. */
@@ -81,6 +111,7 @@ export async function checkProducts({ distDir, publish, logger }) {
   const llms = await readFile(`${distDir}/llms.txt`, 'utf8');
   const parts = {
     'home-page block': extractBlock(html),
+    'product copy outside the block': extractExtras(html),
     'JSON-LD makesOffer': extractOffers(html),
     'llms.txt products section': extractLlms(llms),
   };
@@ -119,7 +150,7 @@ export async function checkProducts({ distDir, publish, logger }) {
   }
   logger.info(
     publish.products_block
-      ? `products check passed: block, llms.txt and JSON-LD free of banned words (lamachine_link ${publish.lamachine_link ? 'on' : 'off'})`
+      ? `products check passed: block, extra product copy, llms.txt and JSON-LD free of banned words (lamachine_link ${publish.lamachine_link ? 'on' : 'off'})`
       : 'products check passed: products_block off, nothing built',
   );
 }
