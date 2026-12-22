@@ -1,11 +1,16 @@
 ---
 import { contact, publish } from '../config/site';
+import { t, localePath, defaultLang, type Lang } from '../i18n';
 
 interface Props {
   variant?: 'full' | 'simple';
   maxWidth?: string;
+  /** Language of the page: labels and home-page links follow it. */
+  lang?: Lang;
 }
-const { variant = 'full', maxWidth = '1200px' } = Astro.props;
+const { variant = 'full', maxWidth = '1200px', lang = defaultLang } = Astro.props;
+const dict = t(lang).footer;
+const home = (hash: string) => localePath(lang, `/${hash}`);
 ---
 <footer class="site-footer">
   {variant === 'full' && (
@@ -23,22 +28,22 @@ const { variant = 'full', maxWidth = '1200px' } = Astro.props;
           </svg>
           <span class="brand-word">HELLFIRE</span>
         </div>
-        <p class="tagline">Fast, trusted AI-agent implementation for mid-market business.</p>
+        <p class="tagline">{dict.tagline}</p>
       </div>
       <div>
-        <div class="col-label">SITE</div>
+        <div class="col-label">{dict.site}</div>
         <div class="col-links">
-          {publish.products_block && <a href="/#products">Products</a>}
-          <a href="/#what">What we do</a>
-          {publish.partners && <a href="/#trust">Partnership</a>}
-          <a href="/#who">Who it's for</a>
-          <a href="/#contact">Contact</a>
-          {publish.partners && <a href="/partners">Strategic Partners</a>}
-          {publish.treasury && <a href="/treasury">Treasury</a>}
+          {publish.products_block && <a href={home('#products')}>{dict.products}</a>}
+          <a href={home('#what')}>{dict.what}</a>
+          {publish.partners && <a href={home('#trust')}>{dict.partnership}</a>}
+          <a href={home('#who')}>{dict.who}</a>
+          <a href={home('#contact')}>{dict.contact}</a>
+          {publish.partners && <a href="/partners">{dict.partners}</a>}
+          {publish.treasury && <a href="/treasury">{dict.treasury}</a>}
         </div>
       </div>
       <div>
-        <div class="col-label">CONNECT</div>
+        <div class="col-label">{dict.connect}</div>
         <div class="col-links">
           <a href={contact.github} target="_blank" rel="noopener">GitHub &#8599;</a>
           {contact.nostrUrl && <a href={contact.nostrUrl} target="_blank" rel="noopener">Nostr &#8599;</a>}
@@ -46,7 +51,7 @@ const { variant = 'full', maxWidth = '1200px' } = Astro.props;
         </div>
       </div>
       <div>
-        <div class="col-label">LEGAL</div>
+        <div class="col-label">{dict.legal}</div>
         <div class="col-links">
           <a href="/legal#impressum">Impressum</a>
           <a href="/legal#datenschutz">Datenschutzerklärung</a>
@@ -58,7 +63,7 @@ const { variant = 'full', maxWidth = '1200px' } = Astro.props;
   )}
   <div class="footer-bar" style={`max-width:${maxWidth}; ${variant === 'simple' ? 'margin-top:0; border-top:none;' : ''}`}>
     <span>HELLFIRE AI SOLUTIONS &mdash; &copy; 2026</span>
-    <span>BERLIN &middot; DACH &middot; LA &middot; US</span>
+    <span>BERLIN &middot; DEUTSCHLAND &middot; LA &middot; USA</span>
   </div>
 </footer>
 

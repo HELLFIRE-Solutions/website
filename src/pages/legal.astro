@@ -28,9 +28,11 @@ const phone = v(legal.phone);
   title="Legal — HELLFIRE AI Solutions"
   description="Impressum, Datenschutzerklärung, AGB and cookie information for HELLFIRE AI Solutions."
   path="/legal"
+  lang="de"
 >
   <div class="page">
-    <Header variant="back" maxWidth="1080px" />
+    {/* One German /legal for both languages: the EN | DE switch links to both home pages. */}
+    <Header variant="back" maxWidth="1080px" lang="de" />
 
     <div class="legal-inner">
       <nav class="legal-nav">
@@ -198,15 +200,15 @@ const phone = v(legal.phone);
               <h3>6. Terminbuchung</h3>
               {bookingIsExternal ? (
                 <p class="muted">
-                  Der Button „Book a call“ führt zu einem externen Buchungsdienst. Daten werden erst
+                  Die Buttons „Book a call“ bzw. „Termin vereinbaren“ führen zu einem externen Buchungsdienst. Daten werden erst
                   übertragen, wenn Sie den Link anklicken und dort einen Termin buchen; dann gelten
                   die Datenschutzhinweise dieses Anbieters.
                   <span class="review">Rechtlich zu prüfen: Anbieter, Auftragsverarbeitung</span>
                 </p>
               ) : (
                 <p class="muted">
-                  Derzeit ist kein Buchungsdienst eingebunden. „Book a call“ öffnet eine E-Mail an
-                  uns (siehe Nr. 5).
+                  Derzeit ist kein Buchungsdienst eingebunden. „Book a call by email“ bzw. „Termin per
+                  E-Mail anfragen“ öffnet eine E-Mail an uns (siehe Nr. 5).
                 </p>
               )}
             </div>
@@ -288,7 +290,7 @@ const phone = v(legal.phone);
       </div>
     </div>
 
-    <Footer variant="simple" maxWidth="1080px" />
+    <Footer variant="simple" maxWidth="1080px" lang="de" />
   </div>
 </Layout>
 

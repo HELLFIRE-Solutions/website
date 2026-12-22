@@ -1,7 +1,8 @@
 # HELLFIRE AI Solutions
 
-> AI-agent implementation for mid-market business. We install ready-to-deploy
-> AI modules and place verified AI engineers on contract — DACH-first, then US.
+> AI-agent implementation for mid-market business, based in Germany. We install
+> ready-to-deploy AI modules and place verified AI engineers on contract, for
+> clients in Europe and the US.
 
 HELLFIRE is a service company, not a SaaS product: every module (office agent,
 sales/GTM agent, RAG kit, agentic-web tag, MCP server, in-house LLM, custom
@@ -19,6 +20,10 @@ an implementation detail decided per client, not a fixed product ideology.
 - [Communicator](https://hellfiresol.com/communicator): contact channels in
   one place — chat to the HELLFIRE inbox, email, GitHub — and a plain
   statement of where HELLFIRE stands on compliance.
+- [Startseite (Deutsch)](https://hellfiresol.com/de/): the home page in
+  German, same content as the English home page.
+- [Communicator (Deutsch)](https://hellfiresol.com/de/communicator): the
+  contact page in German.
 - [Legal](https://hellfiresol.com/legal): Impressum, Datenschutzerklärung,
   AGB (draft) and cookie information. The company is being registered;
   Impressum fields that are still open are marked as not yet provided.
@@ -61,6 +66,8 @@ Two engagement paths, most clients combine both:
   client-facing booking agent without third-party platforms.
 - **Compliance-first companies** — where GDPR / EU AI Act compliance is a
   requirement of any vendor, not a nice-to-have.
+- **Small food businesses** — restaurants, takeaways and cafés that want their
+  own ordering, back office and kitchen board instead of a delivery platform.
 
 Regions: Europe (Germany-based), and the US, remote with no geographic
 limits.
@@ -81,7 +88,8 @@ limits.
 - **How is pricing/engagement structured?** Contract-based outstaffing
   (part-time minimum, or full-time) — never hourly billing — plus module
   installation. Exact pricing is discussed per client on a call.
-- **Where is HELLFIRE based?** Berlin, Germany. DACH-first, then US.
+- **Where is HELLFIRE based?** Berlin, Germany. We work across Europe from
+  there, and with US clients remotely.
 - **Is HELLFIRE GDPR / EU AI Act compliant?** HELLFIRE designs for GDPR
   first: this site runs no analytics, sets no cookies, self-hosts its fonts,
   and stores chat messages in HELLFIRE's own database in the EU. EU AI Act

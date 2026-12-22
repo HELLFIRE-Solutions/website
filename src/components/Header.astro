@@ -1,33 +1,64 @@
 ---
 import BrandMark from './BrandMark.astro';
 import { publish } from '../config/site';
-import { productPath } from '../config/products';
+import { t, localePath, defaultLang, type Lang } from '../i18n';
 
 interface Props {
   variant?: 'full' | 'back';
   maxWidth?: string;
+  /** Language of the page: labels and link targets follow it. */
+  lang?: Lang;
+  /**
+   * This page in every language: the EN | DE switch goes to the same page in the
+   * other language. Leave out on a page that exists in one language only (e.g.
+   * /legal): the switch then links to the English and the German home page.
+   */
+  alternates?: Record<Lang, string>;
 }
-const { variant = 'full', maxWidth = '1200px' } = Astro.props;
+const { variant = 'full', maxWidth = '1200px', lang = defaultLang, alternates } = Astro.props;
+const dict = t(lang).header;
+const home = (l: Lang) => localePath(l, '/');
+const switchLinks = [
+  { lang: 'en' as Lang, label: 'EN', href: alternates?.en ?? home('en'), title: alternates ? undefined : dict.homeEn },
+  { lang: 'de' as Lang, label: 'DE', href: alternates?.de ?? home('de'), title: alternates ? undefined : dict.homeDe },
+];
 ---
 <header class="site-header">
-  <div class="header-inner" style={`max-width:${maxWidth}`}>
-    <a href="/" class="brand">
+  <div class:list={['header-inner', { 'header-inner--full': variant === 'full' }]} style={`max-width:${maxWidth}`}>
+    <a href={home(lang)} class="brand">
       <BrandMark />
       <span class="wordmark">HELLFIRE</span>
     </a>
-    {variant === 'full' ? (
-      <nav class="nav-full">
-        {publish.products_block && <a href="#products" class="nav-products" data-products-extra>{productPath.navLabel}</a>}
-        <a href="#what">What we do</a>
-        {publish.partners && <a href="#trust">Trust</a>}
-        <a href="/communicator">Contacts</a>
-        <a class="btn-message" id="open-chat" href="#">Message us</a>
+    <div class="header-right">
+      {variant === 'full' ? (
+        <nav class="nav-full">
+          {publish.products_block && <a href="#products" class="nav-products" data-products-extra>{dict.products}</a>}
+          <a href="#what">{dict.what}</a>
+          {publish.partners && <a href="#trust">{dict.trust}</a>}
+          <a href={localePath(lang, '/communicator')}>{dict.contacts}</a>
+          <a class="btn-message" id="open-chat" href="#">{dict.message}</a>
+        </nav>
+      ) : (
+        <nav class="nav-back">
+          <a href={home(lang)}>&larr; {dict.back}</a>
+        </nav>
+      )}
+      <nav class="lang-switch" aria-label={dict.language}>
+        {switchLinks.map((l, i) => (
+          <>
+            {i > 0 && <span class="lang-sep" aria-hidden="true">|</span>}
+            <a
+              href={l.href}
+              hreflang={l.lang}
+              lang={l.lang}
+              title={l.title}
+              class:list={['lang-link', { 'lang-link--current': alternates && l.lang === lang }]}
+              aria-current={alternates && l.lang === lang ? 'page' : undefined}
+            >{l.label}</a>
+          </>
+        ))}
       </nav>
-    ) : (
-      <nav class="nav-back">
-        <a href="/">&larr; Back to site</a>
-      </nav>
-    )}
+    </div>
   </div>
 </header>
 
@@ -61,7 +92,13 @@ const { variant = 'full', maxWidth = '1200px' } = Astro.props;
     font-size: 15px;
     letter-spacing: 0.18em;
   }
-  .nav-full, .nav-back {
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: clamp(14px, 3vw, 28px);
+    min-width: 0;
+  }
+  .nav-full, .nav-back, .lang-switch {
     display: flex;
     align-items: center;
     gap: clamp(14px, 3vw, 28px);
@@ -76,9 +113,30 @@ const { variant = 'full', maxWidth = '1200px' } = Astro.props;
   .nav-full a:hover, .nav-back a:hover {
     color: var(--ink);
   }
+  .lang-switch { gap: 6px; }
+  .lang-link { color: var(--muted); }
+  .lang-link:hover { color: var(--ink); }
+  .lang-link--current { color: var(--ink); font-weight: 500; border-bottom: 2px solid var(--gold); }
+  .lang-sep { color: rgba(20, 20, 20, 0.25); }
   /* Narrow screens: the hero and the footer already link to #products. */
   @media (max-width: 640px) {
     .nav-products { display: none; }
+  }
+  /*
+   * Narrow screens, full header: brand and EN | DE on the first row, the nav on a
+   * second row, so longer (German) labels never run off the screen.
+   */
+  @media (max-width: 640px) {
+    .header-inner--full {
+      height: auto;
+      flex-wrap: wrap;
+      row-gap: 6px;
+      padding-top: 10px;
+      padding-bottom: 10px;
+    }
+    .header-inner--full .header-right { display: contents; }
+    .header-inner--full .lang-switch { order: 1; margin-left: auto; }
+    .header-inner--full .nav-full { order: 2; flex-basis: 100%; justify-content: space-between; }
   }
   .btn-message {
     cursor: pointer;

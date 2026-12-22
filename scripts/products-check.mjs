@@ -1,13 +1,14 @@
 /**
  * Build check for the home-page products block (run from the astro:build:done hook).
  *
- * Reads the built dist/index.html and dist/llms.txt and throws, which fails
- * `npm run build`, when:
+ * Reads every built home page (dist/index.html in English, dist/de/index.html
+ * in German) and dist/llms.txt and throws, which fails `npm run build`, when:
  *   - products_block is on and the block, its llms.txt section, its JSON-LD
  *     Product or the product copy outside the block (elements marked
  *     data-products-extra: hero link, header nav link, "What we do" PATH 3)
  *     contains a banned word (prices, hosting, ...), including the
- *     optional local list in .private-banned-words (see below);
+ *     optional local list in .private-banned-words (see below); the German
+ *     page is also checked against German equivalents (BANNED_DE);
  *   - lamachine_link is off and any of them mentions lamachine.dev;
  *   - products_block is on and the block is missing, or it is off and any
  *     trace of it is still built.
@@ -21,6 +22,38 @@ const BANNED = [
   { label: '/month', re: /\/\s*month/i },
   { label: 'hosting', re: /hosting/i },
   { label: 'open source', re: /open[\s-]?source/i },
+];
+
+/**
+ * Also banned in the German products content: German equivalents of the list
+ * above. "Kein Abo" / "keine Provision" (the approved translation of "no
+ * subscription / no commission per order") are deliberately not on it.
+ */
+const BANNED_DE = [
+  { label: 'Preis', re: /preis/i },
+  { label: 'Kosten', re: /kosten/i },
+  { label: 'Gebühr', re: /geb(ü|ue)hr/i },
+  { label: 'gratis', re: /gratis/i },
+  { label: '/Monat', re: /\/\s*monat/i },
+  { label: 'pro Monat', re: /pro\s+monat/i },
+  { label: 'gehostet', re: /gehostet/i },
+  { label: 'Rechenzentrum', re: /rechenzent/i },
+];
+
+/**
+ * Approved German phrases that contain a word from BANNED_DE in a meaning that
+ * is not a price: removed from the text before BANNED_DE is applied. Keep this
+ * list short and exact.
+ */
+const APPROVED_DE = [
+  // "a back office for orders, menu and prices" (what the owner manages, not what La Machine costs).
+  'Speisekarte und Preise',
+];
+
+/** Home pages checked, one per language. */
+const PAGES = [
+  { lang: 'en', file: 'index.html' },
+  { lang: 'de', file: 'de/index.html' },
 ];
 
 /** Banned only while the lamachine_link switch is off. */
@@ -106,23 +139,34 @@ function extractLlms(llms) {
   return llms.slice(start, next === -1 ? llms.length : next);
 }
 
-export async function checkProducts({ distDir, publish, logger }) {
-  const html = await readFile(`${distDir}/index.html`, 'utf8');
+/** The parts to check, as { where, lang, text }. */
+async function collectParts(distDir) {
+  const parts = [];
+  for (const { lang, file } of PAGES) {
+    const html = await readFile(`${distDir}/${file}`, 'utf8');
+    parts.push(
+      { where: `home-page block (${lang})`, lang, text: extractBlock(html) },
+      { where: `product copy outside the block (${lang})`, lang, text: extractExtras(html) },
+      { where: `JSON-LD makesOffer (${lang})`, lang, text: extractOffers(html) },
+    );
+  }
   const llms = await readFile(`${distDir}/llms.txt`, 'utf8');
-  const parts = {
-    'home-page block': extractBlock(html),
-    'product copy outside the block': extractExtras(html),
-    'JSON-LD makesOffer': extractOffers(html),
-    'llms.txt products section': extractLlms(llms),
-  };
+  parts.push({ where: 'llms.txt products section', lang: 'en', text: extractLlms(llms) });
+  return parts;
+}
+
+const stripApproved = (text) => APPROVED_DE.reduce((t, phrase) => t.split(phrase).join(''), text);
+
+export async function checkProducts({ distDir, publish, logger }) {
+  const parts = await collectParts(distDir);
   const errors = [];
 
   if (!publish.products_block) {
-    for (const [where, text] of Object.entries(parts)) {
+    for (const { where, text } of parts) {
       if (text) errors.push(`products_block is off, but the ${where} is still built`);
     }
   } else {
-    for (const [where, text] of Object.entries(parts)) {
+    for (const { where, text } of parts) {
       if (!text) errors.push(`products_block is on, but the ${where} is missing`);
     }
     const banned = publish.lamachine_link ? BANNED : [...BANNED, LINK_BANNED];
@@ -133,9 +177,15 @@ export async function checkProducts({ distDir, publish, logger }) {
         ? `local banned-word list: ${local.length} word(s) checked`
         : 'local banned-word list: .private-banned-words not found, skipped',
     );
-    for (const [where, text] of Object.entries(parts)) {
+    for (const { where, lang, text } of parts) {
       for (const { label, re } of banned) {
         if (re.test(text)) errors.push(`banned word "${label}" in the ${where}`);
+      }
+      if (lang === 'de') {
+        const checked = stripApproved(text);
+        for (const { label, re } of BANNED_DE) {
+          if (re.test(checked)) errors.push(`banned word "${label}" in the ${where}`);
+        }
       }
       localList.forEach((word, i) => {
         if (new RegExp(escapeRe(word), 'i').test(text)) {
@@ -150,7 +200,7 @@ export async function checkProducts({ distDir, publish, logger }) {
   }
   logger.info(
     publish.products_block
-      ? `products check passed: block, extra product copy, llms.txt and JSON-LD free of banned words (lamachine_link ${publish.lamachine_link ? 'on' : 'off'})`
+      ? `products check passed (${PAGES.map((p) => p.lang).join(', ')}): block, extra product copy, llms.txt and JSON-LD free of banned words (lamachine_link ${publish.lamachine_link ? 'on' : 'off'})`
       : 'products check passed: products_block off, nothing built',
   );
 }

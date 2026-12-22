@@ -1,0 +1,863 @@
+---
+/**
+ * Home page, shared by every language: / (en) and /de/ (de).
+ * All copy comes from the language dictionary (src/i18n/).
+ */
+import Layout from '../layouts/Layout.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import ChatWidget from '../components/ChatWidget.astro';
+import GithubIcon from '../components/GithubIcon.astro';
+import { contact, publish, bookingIsExternal, bookingLink, bookingMailto } from '../config/site';
+import { laMachine } from '../config/products';
+import { t, localePath, alternatesOf, type Lang } from '../i18n';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const d = t(lang);
+const h = d.home;
+const p = d.products;
+
+const githubBase = contact.github;
+
+// Section numbers follow the sections that are actually shown (products and trust depend on switches).
+const sectionIds = [
+  'gap',
+  ...(publish.products_block ? ['products'] : []),
+  'what',
+  ...(publish.partners ? ['trust'] : []),
+  'who',
+  'contact',
+];
+const num = (id: string) => String(sectionIds.indexOf(id) + 1).padStart(2, '0');
+
+// Module catalogue: number and repo per module; name and description from the dictionary.
+const moduleList: { num: string; key: keyof typeof h.what.modules; slug: string; planned?: boolean }[] = [
+  { num: 'M-01', key: 'office-agent', slug: 'office-agent' },
+  { num: 'M-02', key: 'gtm-agent', slug: 'gtm-agent' },
+  { num: 'M-03', key: 'rag-01', slug: 'rag-01' },
+  { num: 'M-04', key: 'uni-tag', slug: 'uni-tag' },
+  { num: 'M-05', key: 'mcp-dev', slug: 'mcp-dev' },
+  // Status per the module repo (README: "WIP — not started"), so it is not presented as ready.
+  { num: 'M-06', key: 'inhouse-llm', slug: 'inhouse-llm', planned: true },
+  { num: 'M-07', key: 'custom', slug: '' },
+];
+const modules = moduleList.map((m) => ({
+  num: m.num,
+  slug: m.slug,
+  name: h.what.modules[m.key].name,
+  desc: h.what.modules[m.key].desc,
+  status: m.planned ? h.what.plannedStatus : '',
+}));
+
+const segments: { num: string; name: string; desc: string; productsLink?: string }[] = [
+  { num: 'S-01', ...h.who.segments.retail },
+  { num: 'S-02', ...h.who.segments.travel },
+  { num: 'S-03', ...h.who.segments.compliance },
+  // S-04: copy in the dictionary's `products.foodSegment`; its link to #products follows publish.products_block.
+  { num: 'S-04', name: p.foodSegment.name, desc: p.foodSegment.desc, productsLink: p.foodSegment.link },
+];
+
+// "Book a call": the booking page in a new tab when contact.bookingUrl is set (src/config/site.ts).
+const heroBooking = bookingLink('#contact');
+const contactBooking = bookingLink(bookingMailto(d.booking.mailSubject));
+
+// Products in the Organization JSON-LD: name and description only (no price, no URL).
+const productOffers = publish.products_block
+  ? [
+      {
+        '@type': 'Offer',
+        itemOffered: { '@type': 'Product', name: laMachine.name, description: p.description },
+      },
+    ]
+  : [];
+
+const serviceCatalogSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'Service',
+  serviceType: h.schema.serviceType,
+  provider: { '@id': 'https://hellfiresol.com/#organization' },
+  areaServed: ['DE', 'AT', 'CH', 'US'],
+  audience: segments.map((s) => ({ '@type': 'Audience', audienceType: s.name })),
+  hasOfferCatalog: {
+    '@type': 'OfferCatalog',
+    name: h.schema.catalogName,
+    itemListElement: modules
+      .filter((m) => m.slug)
+      .map((m) => ({
+        '@type': 'Offer',
+        itemOffered: {
+          '@type': 'Service',
+          name: m.name,
+          description: m.status ? `${m.desc} (${m.status})` : m.desc,
+          url: `${githubBase}/${m.slug}`,
+        },
+      })),
+  },
+};
+---
+<Layout
+  title={h.title}
+  description={publish.products_block ? h.description : h.descriptionTwoPaths}
+  path={localePath(lang, '/')}
+  lang={lang}
+  alternates={alternatesOf('/')}
+  extraSchema={[serviceCatalogSchema]}
+  makesOffer={productOffers}
+>
+  <div class="page">
+    <Header variant="full" lang={lang} alternates={alternatesOf('/')} />
+
+    <section id="top" class="hero">
+      <svg class="hero-watermark" viewBox="-60 -60 520 640" aria-hidden="true">
+        <g fill="none" stroke="#141414" stroke-width="2" transform="translate(-34,-30)">
+          <polygon points="40,40 110,90 110,440 40,380"></polygon>
+          <polygon points="360,40 290,90 290,440 360,380"></polygon>
+          <polygon points="168,200 200,160 232,200 232,470 200,520 168,470"></polygon>
+          <polygon points="110,250 168,270 168,320 110,300"></polygon>
+          <polygon points="290,250 232,270 232,320 290,300"></polygon>
+        </g>
+        <g fill="#141414">
+          <polygon points="40,40 110,90 110,440 40,380"></polygon>
+          <polygon points="360,40 290,90 290,440 360,380"></polygon>
+          <polygon points="168,200 200,160 232,200 232,470 200,520 168,470"></polygon>
+          <polygon points="110,250 168,270 168,320 110,300"></polygon>
+          <polygon points="290,250 232,270 232,320 290,300"></polygon>
+        </g>
+        <g stroke="#FAFAF8" stroke-width="3">
+          <line x1="75" y1="65" x2="75" y2="410"></line>
+          <line x1="325" y1="65" x2="325" y2="410"></line>
+          <line x1="200" y1="160" x2="200" y2="520"></line>
+        </g>
+      </svg>
+      <div class="hero-inner">
+        <div class="eyebrow">{h.hero.eyebrow}</div>
+        <h1>{h.hero.title}</h1>
+        <p class="hero-lead">{h.hero.lead}</p>
+        <div class="hero-actions">
+          <a {...heroBooking} class="btn-gold">{d.booking.book}</a>
+          {publish.products_block && (
+            <a href="#products" class="link-underline" data-products-extra>{p.path.heroProductsLink} &darr;</a>
+          )}
+          <a href="#what" class="link-underline">{publish.products_block ? p.path.heroPathsLink : h.hero.twoPathsLink} &darr;</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="gap-section">
+      <div class="section-inner">
+        <div class="section-label">{num('gap')} &mdash; {h.gap.label}</div>
+        <div class="gap-grid">
+          <div class="gap-cell">
+            <div class="gap-tag">{h.gap.withoutTag}</div>
+            <h2>{h.gap.withoutTitle}</h2>
+            <p>{h.gap.withoutText}</p>
+          </div>
+          <div class="gap-cell gap-cell--highlight">
+            <div class="gap-tag gap-tag--gold">{h.gap.withTag}</div>
+            <h2>{h.gap.withTitle}</h2>
+            <p>{h.gap.withText}</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    {publish.products_block && (
+    <section id="products" class="products-section" data-products-block>
+      <div class="section-inner">
+        <div class="section-label">{num('products')} &mdash; {p.section.label}</div>
+        <h2 class="section-title">{p.section.title}</h2>
+        <p class="section-lead">{p.section.lead}</p>
+
+        <article class="product-panel" aria-labelledby="product-lamachine">
+          <div class="product-main">
+            <div class="module-num"><span class="dot"></span>{p.laMachine.tag}</div>
+            <h3 id="product-lamachine" class="product-name">{laMachine.name}</h3>
+            <div class="product-line">{p.laMachine.line}</div>
+            <p class="product-summary">{p.laMachine.summary}</p>
+            <p class="product-maker">{p.laMachine.maker}</p>
+            {publish.lamachine_link && (
+              <a href={laMachine.link.href} target="_blank" rel="noopener" class="product-link">{p.laMachine.linkLabel} &rarr;</a>
+            )}
+          </div>
+          <dl class="product-facts">
+            {p.laMachine.points.map((pt) => (
+              <div class="product-fact">
+                <dt>{pt.label}</dt>
+                <dd>{pt.text}</dd>
+              </div>
+            ))}
+            <div class="product-fact">
+              <dt>{p.laMachine.agentsLabel}</dt>
+              <dd>
+                <ul class="product-agents">
+                  {p.laMachine.agents.map((a) => (
+                    <li><strong>{a.name}</strong>: {a.text}</li>
+                  ))}
+                </ul>
+              </dd>
+            </div>
+            <div class="product-fact">
+              <dt>{p.laMachine.stackLabel}</dt>
+              <dd class="product-stack">{p.laMachine.stack}</dd>
+            </div>
+          </dl>
+        </article>
+
+        <div class="build-label">{p.build.label}</div>
+        <div class="build-grid">
+          {p.build.steps.map((s) => (
+            <div class="module-card module-card--static">
+              <div class="module-num"><span class="dot"></span>{s.num}</div>
+              <div class="module-name">{s.name}</div>
+              <div class="module-desc">{s.text}</div>
+            </div>
+          ))}
+          <div class="module-card module-card--dashed">
+            <div class="module-diamond">&#9671;</div>
+            <div class="module-name module-name--muted">{p.build.nextName}</div>
+            <div class="module-desc">
+              {p.build.nextText} <a href="#contact" class="tell-us">{p.build.nextCta}</a>
+            </div>
+          </div>
+        </div>
+
+        <a href="#what" class="link-underline link-underline--tight products-modules-link">{p.section.modulesLink} &darr;</a>
+      </div>
+    </section>
+    )}
+
+    <section id="what" class="what-section">
+      <div class="section-inner">
+        <div class="section-label">{num('what')} &mdash; {h.what.label}</div>
+        {publish.products_block ? (
+          <>
+            <h2 class="section-title">{p.path.whatTitle}</h2>
+            <p class="section-lead">{p.path.whatLead}</p>
+          </>
+        ) : (
+          <>
+            <h2 class="section-title">{h.what.twoTitle}</h2>
+            <p class="section-lead">{h.what.twoLead}</p>
+          </>
+        )}
+
+        <div class="path-row">
+          <span class="path-tag">{h.what.path1Tag}</span>
+          <h3 class="path-title">{h.what.path1Title}</h3>
+          <a href={githubBase} target="_blank" rel="noopener" class="view-github">{h.what.viewGithub} &rarr;</a>
+        </div>
+        <div class="modules-grid">
+          {modules.map((m) => (
+            <a href={m.slug ? `${githubBase}/${m.slug}` : githubBase} target="_blank" rel="noopener" class="module-card">
+              <div class="module-num"><span class="dot"></span>{m.num}</div>
+              <div class="module-name">{m.name}</div>
+              {m.status && <div class="module-status">{m.status}</div>}
+              <div class="module-desc">{m.desc}</div>
+              <div class="module-repo">
+                <GithubIcon />
+                {m.slug || 'HELLFIRE-Solutions'}
+              </div>
+            </a>
+          ))}
+          <div class="module-card module-card--dashed">
+            <div class="module-diamond">&#9671;</div>
+            <div class="module-name module-name--muted">{h.what.nextName}</div>
+            <div class="module-desc">
+              {h.what.nextText} <a href="#contact" class="tell-us">{h.what.tellUs}</a>
+            </div>
+          </div>
+        </div>
+
+        <div class="path2-panel">
+          <div class="path2-heading">
+            <span class="path-tag path-tag--dark">{h.what.path2Tag}</span>
+            <h3 class="path2-title">{h.what.path2Title}</h3>
+          </div>
+          <p class="path2-lead">{h.what.path2Lead}</p>
+          <div class="path2-grid">
+            {h.what.path2Cells.map((c) => (
+              <div class="path2-cell">
+                <div class="path2-cell-label">{c.label}</div>
+                <div class="path2-cell-desc">{c.desc}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {publish.products_block && (
+          <div class="path3-panel" data-products-extra>
+            <div class="path-row path3-row">
+              <span class="path-tag">{p.path.tag}</span>
+              <h3 class="path-title">{p.path.title}</h3>
+              <a href="#products" class="view-github">{p.path.link} &uarr;</a>
+            </div>
+            <p class="path3-lead">{p.path.lead}</p>
+            <ol class="path3-flow">
+              {p.path.flow.map((step, i) => (
+                <li><span class="path3-step">{String(i + 1).padStart(2, '0')}</span>{step}</li>
+              ))}
+            </ol>
+          </div>
+        )}
+      </div>
+    </section>
+
+    {publish.partners && (
+    <section id="trust" class="trust-section">
+      <div class="section-inner trust-grid">
+        <div>
+          <div class="section-label">{num('trust')} &mdash; {h.trust.label}</div>
+          <h2 class="trust-title">{h.trust.title}</h2>
+        </div>
+        <div class="trust-copy">
+          <p>{h.trust.text}</p>
+          <p class="muted">{h.trust.note}</p>
+          <a href="/partners" class="link-underline link-underline--tight">{h.trust.link} &rarr;</a>
+        </div>
+      </div>
+    </section>
+    )}
+
+    <section id="who" class="who-section">
+      <div class="section-inner">
+        <div class="section-label">{num('who')} &mdash; {h.who.label}</div>
+        <h2 class="section-title">{h.who.title}</h2>
+        <div class="segments-grid">
+          {segments.map((s) => (
+            <div class="segment-cell">
+              <div class="module-num"><span class="dot"></span>{s.num}</div>
+              <div class="segment-name">{s.name}</div>
+              <div class="module-desc">{s.desc}</div>
+              {s.productsLink && publish.products_block && (
+                <a href="#products" class="link-underline link-underline--tight segment-link" data-products-extra>{s.productsLink} &uarr;</a>
+              )}
+            </div>
+          ))}
+        </div>
+        <div class="regions-row">
+          <div class="region-col">
+            <div class="region-title">{h.who.regionEuTitle}</div>
+            <p class="module-desc">{h.who.regionEuText}</p>
+          </div>
+          <div class="region-col">
+            <div class="region-title">{h.who.regionUsTitle}</div>
+            <p class="module-desc">{h.who.regionUsText}</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="contact" class="cta-section">
+      <div class="section-inner cta-grid">
+        <div>
+          <div class="section-label section-label--gold">{num('contact')} &mdash; {h.contact.label}</div>
+          <h2 class="cta-title">{h.contact.title}</h2>
+          <p class="cta-lead">{h.contact.lead}</p>
+          <a {...contactBooking} class="btn-gold">{bookingIsExternal ? d.booking.book : d.booking.bookByEmail}</a>
+        </div>
+        <img src="/images/logo-full.jpg" alt={h.contact.logoAlt} class="cta-logo" />
+      </div>
+    </section>
+
+    <ChatWidget lang={lang} />
+
+    <Footer variant="full" lang={lang} />
+  </div>
+</Layout>
+
+<style>
+  .page { min-height: 100vh; }
+
+  .eyebrow {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 0.22em;
+    color: var(--gold-dark);
+    margin-bottom: 28px;
+  }
+  .section-inner {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: clamp(56px, 8vw, 96px) 24px;
+  }
+  .section-label {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 0.22em;
+    color: var(--muted);
+    margin-bottom: 16px;
+  }
+  .section-label--gold { color: var(--gold-dark); margin-bottom: 20px; }
+  .section-title {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: clamp(26px, 3.4vw, 40px);
+    margin: 0 0 12px;
+  }
+  .section-lead {
+    color: var(--muted);
+    line-height: 1.6;
+    max-width: 56ch;
+    margin: 0 0 48px;
+  }
+
+  /* Hero */
+  .hero {
+    position: relative;
+    overflow: hidden;
+    border-bottom: 1px solid var(--hairline);
+  }
+  .hero-watermark {
+    position: absolute;
+    right: -60px;
+    top: 20px;
+    width: min(560px, 90vw);
+    height: auto;
+    opacity: 0.07;
+    pointer-events: none;
+  }
+  .hero-inner {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: clamp(72px, 12vw, 140px) 24px clamp(64px, 10vw, 120px);
+    position: relative;
+  }
+  h1 {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: clamp(34px, 5.6vw, 68px);
+    line-height: 1.08;
+    margin: 0;
+    max-width: 16ch;
+    letter-spacing: 0.01em;
+  }
+  .hero-lead {
+    font-size: clamp(16px, 2vw, 19px);
+    line-height: 1.6;
+    color: var(--muted);
+    max-width: 52ch;
+    margin: 28px 0 40px;
+  }
+  .hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    align-items: center;
+  }
+  .btn-gold {
+    display: inline-block;
+    background: var(--gold);
+    color: var(--ink);
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 15px;
+    letter-spacing: 0.06em;
+    padding: 16px 32px;
+  }
+  .btn-gold:hover { background: var(--ink); color: var(--bg); }
+  .link-underline {
+    display: inline-block;
+    color: var(--ink);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 0.12em;
+    padding: 16px 8px;
+    border-bottom: 1px solid var(--hairline);
+  }
+  .link-underline:hover { color: var(--gold-dark); }
+  .link-underline--tight {
+    padding: 0 0 4px;
+    border-bottom: 2px solid var(--gold);
+    align-self: flex-start;
+  }
+
+  /* Gap section */
+  .gap-section { border-bottom: 1px solid var(--hairline); background: var(--bg-alt); }
+  .gap-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 1px;
+    background: var(--hairline);
+    border: 1px solid var(--hairline);
+  }
+  .gap-cell { background: var(--bg-alt); padding: clamp(28px, 4vw, 48px); }
+  .gap-cell--highlight {
+    background: rgba(250, 250, 248, 0.9);
+    backdrop-filter: blur(8px);
+    border-top: 3px solid var(--gold);
+  }
+  .gap-tag {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    color: var(--muted);
+    margin-bottom: 18px;
+  }
+  .gap-tag--gold {
+    display: inline-block;
+    color: var(--ink);
+    background: var(--gold);
+    padding: 6px 10px;
+  }
+  .gap-cell h2 {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: clamp(22px, 2.6vw, 30px);
+    line-height: 1.2;
+    margin: 0 0 16px;
+  }
+  .gap-cell p { line-height: 1.65; color: var(--muted); margin: 0; max-width: 44ch; }
+
+  /* Products */
+  .products-section { border-bottom: 1px solid var(--hairline); }
+  .product-panel {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 1px;
+    background: var(--hairline);
+    border: 1px solid var(--hairline);
+    border-top: 3px solid var(--gold);
+    margin-bottom: 32px;
+  }
+  .product-main, .product-facts { background: var(--bg); padding: clamp(24px, 4vw, 44px); }
+  .product-name {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: clamp(28px, 3.6vw, 42px);
+    line-height: 1.1;
+    margin: 0 0 10px;
+  }
+  .product-line {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--gold-dark);
+    margin-bottom: 24px;
+  }
+  .product-summary { line-height: 1.65; margin: 0 0 16px; max-width: 46ch; }
+  .product-maker { font-size: 14px; color: var(--muted); margin: 0; }
+  .product-link {
+    display: inline-block;
+    margin-top: 28px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--ink);
+    border-bottom: 2px solid var(--gold);
+    padding-bottom: 3px;
+  }
+  .product-link:hover { color: var(--gold-dark); }
+  .product-facts { margin: 0; display: flex; flex-direction: column; gap: 20px; }
+  .product-fact dt {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  .product-fact dd { margin: 0; font-size: 15px; line-height: 1.55; }
+  .product-agents { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+  .product-agents li { padding-left: 16px; position: relative; }
+  .product-agents li::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0.6em;
+    width: 6px;
+    height: 6px;
+    background: var(--gold);
+  }
+  .product-agents strong { font-weight: 600; }
+  .product-stack { font-family: var(--font-mono); font-size: 13px; color: var(--muted); }
+  .products-modules-link { display: inline-block; }
+  .build-label {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    color: var(--muted);
+    margin-bottom: 16px;
+  }
+  .build-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 16px;
+    margin-bottom: 32px;
+  }
+  .build-grid .module-desc { margin-bottom: 0; }
+
+  /* What we do */
+  .what-section { border-bottom: 1px solid var(--hairline); }
+  .path-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+  .path-tag {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    color: var(--gold-dark);
+    white-space: nowrap;
+  }
+  .path-tag--dark { color: var(--gold); }
+  .path-title {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 20px;
+    margin: 0;
+  }
+  .view-github {
+    margin-left: auto;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    color: var(--ink);
+    border-bottom: 2px solid var(--gold);
+    padding-bottom: 3px;
+  }
+  .view-github:hover { color: var(--gold-dark); }
+  .modules-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 16px;
+    margin-bottom: 56px;
+  }
+  .module-card {
+    display: block;
+    background: rgba(255, 255, 255, 0.55);
+    backdrop-filter: blur(10px);
+    border: 1px solid var(--hairline);
+    padding: 24px;
+    color: var(--ink);
+  }
+  .module-card:hover { border-color: var(--gold); }
+  .module-card--static:hover { border-color: var(--hairline); }
+  .module-card--dashed {
+    border: 1px dashed rgba(20, 20, 20, 0.2);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    background: transparent;
+  }
+  .module-num {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.16em;
+    color: var(--gold-dark);
+    margin-bottom: 16px;
+  }
+  .dot { width: 8px; height: 8px; background: var(--gold); display: inline-block; }
+  .module-diamond {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.16em;
+    color: var(--gold-dark);
+    margin-bottom: 16px;
+  }
+  .module-name {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 16px;
+    margin-bottom: 8px;
+  }
+  .module-name--muted { color: var(--muted); }
+  .module-status {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--gold-dark);
+    margin: -4px 0 8px;
+  }
+  .module-desc { font-size: 14px; line-height: 1.55; color: var(--muted); margin-bottom: 16px; }
+  .tell-us { color: var(--gold-dark); border-bottom: 1px solid rgba(184, 134, 11, 0.4); }
+  .tell-us:hover { color: var(--ink); }
+  .module-repo {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    border: 1px solid var(--ink);
+    padding: 8px 12px;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    color: var(--ink);
+  }
+
+  .path2-panel {
+    background: var(--ink);
+    color: var(--bg);
+    border-top: 3px solid var(--gold);
+    padding: clamp(28px, 4vw, 48px);
+  }
+  .path2-heading {
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+  .path2-title {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: clamp(20px, 2.4vw, 26px);
+    margin: 0;
+  }
+  .path2-lead {
+    overflow-wrap: break-word;
+    line-height: 1.65;
+    color: rgba(250, 250, 248, 0.7);
+    margin: 0 0 32px;
+    max-width: 60ch;
+  }
+  .path2-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1px;
+    background: rgba(250, 250, 248, 0.15);
+    border: 1px solid rgba(250, 250, 248, 0.15);
+  }
+  .path2-cell { background: var(--ink); padding: 20px 22px; }
+  .path2-cell-label {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.16em;
+    color: var(--gold);
+    margin-bottom: 10px;
+  }
+  .path2-cell-desc { font-size: 14px; line-height: 1.55; color: rgba(250, 250, 248, 0.85); }
+
+  .path3-panel {
+    margin-top: 56px;
+    background: rgba(255, 255, 255, 0.55);
+    border: 1px solid var(--hairline);
+    border-top: 3px solid var(--gold);
+    padding: clamp(28px, 4vw, 48px);
+  }
+  .path3-row { margin-bottom: 16px; }
+  .path3-lead {
+    line-height: 1.65;
+    color: var(--muted);
+    margin: 0 0 28px;
+    max-width: 60ch;
+  }
+  .path3-flow {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1px;
+    background: var(--hairline);
+    border: 1px solid var(--hairline);
+  }
+  .path3-flow li {
+    background: var(--bg);
+    padding: 18px 22px;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  .path3-step {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.16em;
+    color: var(--gold-dark);
+    margin-bottom: 8px;
+  }
+
+  /* Trust */
+  .trust-section { border-bottom: 1px solid var(--hairline); background: var(--bg-alt); }
+  .trust-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: clamp(24px, 4vw, 64px);
+  }
+  .trust-title {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: clamp(26px, 3.4vw, 40px);
+    line-height: 1.15;
+    margin: 0;
+    max-width: 16ch;
+  }
+  .trust-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+    align-self: center;
+  }
+  .trust-copy p { line-height: 1.65; margin: 0; max-width: 52ch; }
+  .trust-copy p.muted { color: var(--muted); }
+
+  /* Who/where */
+  .who-section { border-bottom: 1px solid var(--hairline); }
+  .segments-grid {
+    display: grid;
+    /* 1 / 2 / 4 columns, so the four tiles never leave an empty cell. */
+    grid-template-columns: 1fr;
+    gap: 1px;
+    background: var(--hairline);
+    border: 1px solid var(--hairline);
+    margin-bottom: 40px;
+  }
+  @media (min-width: 640px) { .segments-grid { grid-template-columns: repeat(2, 1fr); } }
+  @media (min-width: 1024px) { .segments-grid { grid-template-columns: repeat(4, 1fr); } }
+  .segment-cell { background: var(--bg); padding: clamp(24px, 3vw, 36px); }
+  .segment-link { display: inline-block; font-size: 11px; }
+  .segment-name {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 17px;
+    margin-bottom: 10px;
+  }
+  .regions-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 24px;
+  }
+  .region-col { border-top: 2px solid var(--ink); padding-top: 16px; }
+  .region-title {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 0.18em;
+    margin-bottom: 8px;
+  }
+
+  /* CTA */
+  .cta-section { background: #000000; color: #FAFAF8; }
+  .cta-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 48px;
+    align-items: center;
+    padding-top: clamp(72px, 10vw, 128px);
+    padding-bottom: clamp(72px, 10vw, 128px);
+  }
+  .cta-title {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: clamp(28px, 3.8vw, 46px);
+    line-height: 1.12;
+    margin: 0 0 20px;
+    max-width: 18ch;
+  }
+  .cta-lead {
+    line-height: 1.65;
+    color: rgba(250, 250, 248, 0.65);
+    margin: 0 0 36px;
+    max-width: 48ch;
+  }
+  .cta-logo { width: min(340px, 70%); justify-self: center; display: block; }
+</style>

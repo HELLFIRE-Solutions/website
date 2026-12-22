@@ -11,18 +11,36 @@ import '@fontsource/jetbrains-mono/400.css';
 import '@fontsource/jetbrains-mono/500.css';
 import '../styles/global.css';
 import { contact, legal, site } from '../config/site';
+import { t, languages, defaultLang, type Lang } from '../i18n';
 
 interface Props {
   title: string;
   description: string;
   path?: string;
+  /** Language of the page content (<html lang>, og:locale, JSON-LD inLanguage). */
+  lang?: Lang;
+  /**
+   * Paths of this page in every language, for <link rel="alternate" hreflang>.
+   * Leave out for a page that exists in one language only.
+   */
+  alternates?: Record<Lang, string>;
   extraSchema?: object[];
   /** Offers added to the Organization JSON-LD as `makesOffer` (the home page passes its products). */
   makesOffer?: object[];
 }
-const { title, description, path = '/', extraSchema = [], makesOffer = [] } = Astro.props;
+const { title, description, path = '/', lang = defaultLang, alternates, extraSchema = [], makesOffer = [] } = Astro.props;
+const dict = t(lang);
 const canonical = new URL(path, Astro.site);
 const ogImage = new URL('/images/logo-full.jpg', Astro.site);
+const altLinks = alternates
+  ? [
+      ...languages.map((l) => ({ hreflang: l, href: new URL(alternates[l], Astro.site).href })),
+      { hreflang: 'x-default', href: new URL(alternates[defaultLang], Astro.site).href },
+    ]
+  : [];
+const ogAlternateLocales = alternates
+  ? languages.filter((l) => l !== lang).map((l) => t(l).meta.ogLocale)
+  : [];
 
 const organizationSchema = {
   '@context': 'https://schema.org',
@@ -32,9 +50,8 @@ const organizationSchema = {
   // legalName only once the legal form is registered (src/config/site.ts).
   ...(legal.legalForm ? { legalName: `${legal.companyName} ${legal.legalForm}` } : {}),
   url: 'https://hellfiresol.com',
-  slogan: 'We install an AI department into your business.',
-  description:
-    'Fast, trusted AI-agent implementation for mid-market business: ready-to-deploy AI modules and AI-engineering outstaffing.',
+  slogan: dict.meta.orgSlogan,
+  description: dict.meta.orgDescription,
   email: contact.email,
   logo: 'https://hellfiresol.com/images/logo-symbol.jpg',
   image: 'https://hellfiresol.com/images/logo-full.jpg',
@@ -68,13 +85,26 @@ const websiteSchema = {
   '@id': 'https://hellfiresol.com/#website',
   url: 'https://hellfiresol.com',
   name: 'HELLFIRE AI Solutions',
+  inLanguage: languages,
   publisher: { '@id': 'https://hellfiresol.com/#organization' },
 };
 
-const jsonLdBlocks = [organizationSchema, websiteSchema, ...extraSchema];
+const webPageSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'WebPage',
+  '@id': `${canonical.href}#webpage`,
+  url: canonical.href,
+  name: title,
+  description,
+  inLanguage: lang,
+  isPartOf: { '@id': 'https://hellfiresol.com/#website' },
+  about: { '@id': 'https://hellfiresol.com/#organization' },
+};
+
+const jsonLdBlocks = [organizationSchema, websiteSchema, webPageSchema, ...extraSchema];
 ---
 <!doctype html>
-<html lang="en">
+<html lang={lang}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -82,6 +112,7 @@ const jsonLdBlocks = [organizationSchema, websiteSchema, ...extraSchema];
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="canonical" href={canonical} />
+    {altLinks.map((a) => <link rel="alternate" hreflang={a.hreflang} href={a.href} />)}
     <title>{title}</title>
     <meta name="description" content={description} />
     <meta name="robots" content="index, follow" />
@@ -89,7 +120,8 @@ const jsonLdBlocks = [organizationSchema, websiteSchema, ...extraSchema];
 
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="HELLFIRE AI Solutions" />
-    <meta property="og:locale" content="en_US" />
+    <meta property="og:locale" content={dict.meta.ogLocale} />
+    {ogAlternateLocales.map((l) => <meta property="og:locale:alternate" content={l} />)}
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />

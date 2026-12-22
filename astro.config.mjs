@@ -3,7 +3,8 @@ import sitemap from '@astrojs/sitemap';
 import { rm, readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { switchedPages, publish } from './src/config/site.ts';
-import { laMachine, laMachineDescription } from './src/config/products.ts';
+import { laMachine } from './src/config/products.ts';
+import { en } from './src/i18n/en.ts';
 import { checkProducts } from './scripts/products-check.mjs';
 
 // Pages switched off in src/config/site.ts (`publish`).
@@ -26,17 +27,42 @@ const llmsEntries = {
 const llmsProducts = [
   '## Products',
   '',
-  `- **${laMachine.name}** (${laMachine.line}): ${laMachineDescription}` +
+  `- **${laMachine.name}** (${en.products.laMachine.line}): ${en.products.description}` +
     (publish.lamachine_link ? ` Product site: ${laMachine.link.href}` : ''),
   '',
   '',
 ].join('\n');
 
 /**
+ * llms.txt describes two engagement paths (public/llms.txt). While products_block
+ * is on, product development is the third: these replacements make it three.
+ * Each `from` must be found, so an edit of llms.txt cannot silently skip one.
+ */
+const llmsThreePaths = [
+  [
+    '> ready-to-deploy AI modules and place verified AI engineers on contract, for\n> clients in Europe and the US.',
+    '> ready-to-deploy AI modules, place verified AI engineers on contract, and build\n> complete products from our modules, for clients in Europe and the US.',
+  ],
+  [
+    'positioning, the two engagement paths, the\n  module catalog,',
+    'positioning, the three engagement paths, the\n  products, the module catalog,',
+  ],
+  ['Two engagement paths, most clients combine both:', 'Three engagement paths, which clients can combine:'],
+  [
+    '   as continuous presence behind an installed agent. Contract-based, not\n   hourly billing.\n',
+    '   as continuous presence behind an installed agent. Contract-based, not\n   hourly billing.\n' +
+      '3. **Product development** — proven modules assembled into one complete\n' +
+      '   system for one industry and sold as a product: once, as the owner’s\n' +
+      `   property. ${laMachine.name} is product 01 (see Products).\n`,
+  ],
+];
+
+/**
  * Applies the publish switches to the build output: a switched-off page is
  * not shipped (its HTML is removed from dist/), and llms.txt lists exactly
  * the pages that are shipped. The sitemap is filtered below. The products
- * block (home page, llms.txt, JSON-LD) follows `publish.products_block`.
+ * block (home pages in every language, llms.txt, JSON-LD) follows
+ * `publish.products_block`.
  */
 function publishSwitches() {
   return {
@@ -61,6 +87,10 @@ function publishSwitches() {
           llms = `${llms.slice(0, insertAt).trimEnd()}\n${enabled.join('\n')}\n${llms.slice(insertAt)}`;
         }
         if (publish.products_block) {
+          for (const [from, to] of llmsThreePaths) {
+            if (!llms.includes(from)) throw new Error(`llms.txt: text for the three-path wording not found: ${from}`);
+            llms = llms.replace(from, to);
+          }
           const at = llms.indexOf('## What HELLFIRE does');
           llms = at === -1 ? `${llms.trimEnd()}\n\n${llmsProducts}` : `${llms.slice(0, at)}${llmsProducts}${llms.slice(at)}`;
         }

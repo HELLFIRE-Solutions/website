@@ -1,10 +1,8 @@
-import { contact } from '../config/site';
-
 // What the chat really does (gtm-agent inbox): every message is stored in our
 // own database in the EU, sorted by keyword rules, and answered with a fixed
 // acknowledgement. No AI model reads it; a person follows up.
-const GREETING = "Hi — this chat goes straight to the HELLFIRE inbox. Ask about the modules, contract specialists, or how an engagement starts, and add your email if you want a written answer. A person reads every message; the instant reply is only an automatic acknowledgement.";
-const OFFLINE_FALLBACK = `I couldn't reach our inbox just now — please email ${contact.email} directly and a person will answer.`;
+// The greeting and the offline fallback come from the page's language
+// dictionary (src/i18n/, `chat`), passed in by the page.
 const INBOX_ENDPOINT = '/api/inbox';
 
 const sessionId = (() => {
@@ -26,10 +24,10 @@ const THEMES = {
   },
 };
 
-export function createChatController({ messagesEl, typingEl, inputEl, sendBtn, theme = 'light' }) {
+export function createChatController({ messagesEl, typingEl, inputEl, sendBtn, theme = 'light', greeting, offlineFallback }) {
   const palette = THEMES[theme];
   const state = {
-    messages: [{ role: 'agent', text: GREETING }],
+    messages: [{ role: 'agent', text: greeting }],
     typing: false,
   };
 
@@ -60,7 +58,7 @@ export function createChatController({ messagesEl, typingEl, inputEl, sendBtn, t
     sendBtn.disabled = true;
     renderMessages();
 
-    let replyText = OFFLINE_FALLBACK;
+    let replyText = offlineFallback;
     try {
       const res = await fetch(INBOX_ENDPOINT, {
         method: 'POST',
@@ -78,7 +76,7 @@ export function createChatController({ messagesEl, typingEl, inputEl, sendBtn, t
         }
       }
     } catch {
-      // Network/backend unreachable — OFFLINE_FALLBACK already set, and
+      // Network/backend unreachable — offlineFallback already set, and
       // nothing here pretends the message was actually logged.
     }
 

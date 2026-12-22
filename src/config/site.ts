@@ -63,7 +63,12 @@ export const contact = {
   email: 'hello@hellfiresol.com',
   /** Public phone. Shown only when `publish.phone` is true AND this is filled in. */
   phone: '',
-  /** Booking page (e.g. a personal cal.com link). Empty = "Book a call" opens an email. */
+  /**
+   * Booking page (e.g. a cal.com link). Set = every "Book a call" button (EN and DE)
+   * opens it in a new tab and the contact button reads "BOOK A CALL".
+   * Empty = the hero / Communicator buttons go to the contact section, whose button
+   * opens an email ("BOOK A CALL BY EMAIL").
+   */
   bookingUrl: '',
   /** Nostr profile URL. Empty = the Nostr link and tile are not shown. */
   nostrUrl: '',
@@ -105,8 +110,18 @@ export const switchedPages: Record<string, boolean> = {
 /** Phone to display publicly, or '' when it must not be shown. */
 export const publicPhone = publish.phone ? contact.phone.trim() : '';
 
-/** Booking target: the configured booking page, or an email with a subject line. */
-export const bookingHref =
-  contact.bookingUrl.trim() ||
-  `mailto:${contact.email}?subject=${encodeURIComponent('Call request')}`;
-export const bookingIsExternal = contact.bookingUrl.trim() !== '';
+/** The configured booking page, or '' when none is set. */
+export const bookingUrl = contact.bookingUrl.trim();
+export const bookingIsExternal = bookingUrl !== '';
+
+/**
+ * Attributes for a "Book a call" link: the booking page in a new tab when one is
+ * configured, otherwise `fallback` (a section anchor or an email link) in the same tab.
+ */
+export function bookingLink(fallback: string): { href: string; target?: string; rel?: string } {
+  return bookingIsExternal ? { href: bookingUrl, target: '_blank', rel: 'noopener' } : { href: fallback };
+}
+
+/** Email link with a subject line, used when no booking page is set. */
+export const bookingMailto = (subject: string) =>
+  `mailto:${contact.email}?subject=${encodeURIComponent(subject)}`;
