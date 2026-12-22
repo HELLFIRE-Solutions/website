@@ -1,0 +1,164 @@
+# "Update company data": a form (Actions -> Update company data -> Run workflow)
+# that writes src/config/company.json, the data behind the Impressum on /legal
+# and the Organization JSON-LD. Owner guide: docs/COMPANY-DATA.md.
+#
+# Every field is optional: empty keeps the current value, "-" clears it.
+# With dry_run on (the default) the site is only built, nothing is committed.
+# With dry_run off the change is committed to main and deployed.
+#
+# Security: inputs reach the script only through env vars (never inline in a
+# run: script), scripts/write-company.mjs validates them, and only the job that
+# commits gets write access.
+name: Update company data
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Dry run: only check and build, do not publish. Untick to publish.'
+        type: boolean
+        default: true
+      companyName:
+        description: 'Company name as in the commercial register (without legal form)'
+        type: string
+        required: false
+      legalForm:
+        description: 'Legal form, e.g. GmbH or UG (haftungsbeschränkt)'
+        type: string
+        required: false
+      street:
+        description: 'Street and house number'
+        type: string
+        required: false
+      postcode:
+        description: 'Postcode (5 digits in Germany)'
+        type: string
+        required: false
+      city:
+        description: 'City'
+        type: string
+        required: false
+      country:
+        description: 'Country (current default: Deutschland)'
+        type: string
+        required: false
+      managingDirector:
+        description: 'Managing director(s), full name(s)'
+        type: string
+        required: false
+      email:
+        description: 'Impressum email (a mailbox that is read)'
+        type: string
+        required: false
+      phone:
+        description: 'Impressum phone (optional)'
+        type: string
+        required: false
+      registerCourt:
+        description: 'Register court, e.g. Amtsgericht Charlottenburg'
+        type: string
+        required: false
+      registerNumber:
+        description: 'Register number, e.g. HRB 123456 B'
+        type: string
+        required: false
+      vatId:
+        description: 'VAT ID (USt-IdNr.), e.g. DE123456789'
+        type: string
+        required: false
+      responsibleName:
+        description: 'Responsible for content (§ 18 Abs. 2 MStV): name'
+        type: string
+        required: false
+      responsibleAddress:
+        description: 'Responsible for content (§ 18 Abs. 2 MStV): address'
+        type: string
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: company-data
+  cancel-in-progress: false
+
+jobs:
+  update:
+    name: Validate, build and commit
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      sha: ${{ steps.commit.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - run: npm ci
+
+      - name: Write company.json from the form
+        id: write
+        env:
+          COMPANY_COMPANY_NAME: ${{ inputs.companyName }}
+          COMPANY_LEGAL_FORM: ${{ inputs.legalForm }}
+          COMPANY_STREET: ${{ inputs.street }}
+          COMPANY_POSTCODE: ${{ inputs.postcode }}
+          COMPANY_CITY: ${{ inputs.city }}
+          COMPANY_COUNTRY: ${{ inputs.country }}
+          COMPANY_MANAGING_DIRECTOR: ${{ inputs.managingDirector }}
+          COMPANY_EMAIL: ${{ inputs.email }}
+          COMPANY_PHONE: ${{ inputs.phone }}
+          COMPANY_REGISTER_COURT: ${{ inputs.registerCourt }}
+          COMPANY_REGISTER_NUMBER: ${{ inputs.registerNumber }}
+          COMPANY_VAT_ID: ${{ inputs.vatId }}
+          COMPANY_RESPONSIBLE_NAME: ${{ inputs.responsibleName }}
+          COMPANY_RESPONSIBLE_ADDRESS: ${{ inputs.responsibleAddress }}
+        run: node scripts/write-company.mjs
+
+      - name: Show the resulting file
+        run: |
+          git --no-pager diff -- src/config/company.json
+          cat src/config/company.json
+
+      - name: Build the site
+        run: npm run build
+
+      - name: Check the Impressum
+        run: |
+          # One "noch nicht angegeben" is the legend in the page banner; more means fields are still missing.
+          count=$(grep -o 'noch nicht angegeben' dist/legal/index.html | wc -l | tr -d ' ')
+          echo "Missing-field markers on /legal (including the 1 in the banner): $count" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Commit to main
+        id: commit
+        if: ${{ !inputs.dry_run && steps.write.outputs.changed == 'true' }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add src/config/company.json
+          git commit -m 'Update company data (Impressum)'
+          git push origin HEAD:main
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Dry run note
+        if: ${{ inputs.dry_run }}
+        run: |
+          echo "Dry run: nothing was committed or deployed. Run again with 'Dry run' unticked to publish." | tee -a "$GITHUB_STEP_SUMMARY"
+
+  # A push made with GITHUB_TOKEN does not trigger deploy.yml, so it is called
+  # here with the new commit.
+  deploy:
+    name: Deploy
+    needs: update
+    if: ${{ !inputs.dry_run && needs.update.outputs.sha != '' }}
+    permissions:
+      contents: read
+    uses: ./.github/workflows/deploy.yml
+    with:
+      ref: ${{ needs.update.outputs.sha }}
+    secrets: inherit

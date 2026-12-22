@@ -4,12 +4,23 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  # Called by company-data.yml after it commits: a push made with GITHUB_TOKEN
+  # does not trigger this workflow on its own.
+  workflow_call:
+    inputs:
+      ref:
+        description: 'Commit to deploy (empty = the commit that triggered the run)'
+        type: string
+        required: false
+        default: ''
 
 jobs:
   build-and-deploy:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
 
       - uses: actions/setup-node@v4
         with:
@@ -25,9 +36,10 @@ jobs:
         env:
           DEPLOY_HOST: ${{ vars.HELLFIRE_DEPLOY_HOST }}
           DEPLOY_USER: ${{ vars.HELLFIRE_DEPLOY_USER }}
+          DEPLOY_KEY: ${{ secrets.HELLFIRE_DEPLOY_KEY }}
         run: |
           mkdir -p ~/.ssh
-          echo "${{ secrets.HELLFIRE_DEPLOY_KEY }}" > ~/.ssh/deploy_key
+          printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
           ssh-keyscan -H "$DEPLOY_HOST" >> ~/.ssh/known_hosts
           rsync -az --delete -e "ssh -i ~/.ssh/deploy_key" dist/ "$DEPLOY_USER@$DEPLOY_HOST:/var/www/hellfiresol.com/html/"
