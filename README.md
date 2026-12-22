@@ -10,7 +10,7 @@ First testbed for the [UNI Tag](../uni-tag) module (llms.txt, structured data) â
 
 ## Configuration
 
-Company legal data, public contact channels and the page switches live in one file, `src/config/site.ts` (see [DEPLOYMENT.md](./DEPLOYMENT.md#before-a-deploy-site-configuration)).
+Company legal data, public contact channels and the page switches live in one file, `src/config/site.ts` (see [DEPLOYMENT.md](./DEPLOYMENT.md#before-a-deploy-site-configuration)). The company data itself is stored in `src/config/company.json` and can be updated from a GitHub Actions form, without editing code: [docs/COMPANY-DATA.md](./docs/COMPANY-DATA.md).
 
 ## Development
 

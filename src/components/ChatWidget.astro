@@ -1,20 +1,27 @@
 ---
 import BrandMark from './BrandMark.astro';
+import { t, defaultLang, type Lang } from '../i18n';
+
+interface Props {
+  lang?: Lang;
+}
+const { lang = defaultLang } = Astro.props;
+const dict = t(lang).chat;
 ---
-<div id="chat-widget" class="chat-widget" hidden>
+<div id="chat-widget" class="chat-widget" hidden data-greeting={dict.greeting} data-offline={dict.offline}>
   <div class="chat-header">
     <BrandMark width={16} height={20} />
     <div class="chat-title">
-      <div class="chat-name">HELLFIRE AGENT</div>
-      <div class="chat-status">GOES TO OUR INBOX &mdash; READ BY A PERSON</div>
+      <div class="chat-name">{dict.name}</div>
+      <div class="chat-status">{dict.status}</div>
     </div>
-    <button id="chat-close" aria-label="Close chat" class="chat-close">&times;</button>
+    <button id="chat-close" aria-label={dict.close} class="chat-close">&times;</button>
   </div>
   <div id="chat-messages" class="chat-messages"></div>
-  <div id="chat-typing" class="chat-typing" style="display:none">TYPING&hellip;</div>
+  <div id="chat-typing" class="chat-typing" style="display:none">{dict.typing}</div>
   <div class="chat-input-row">
-    <input id="chat-input" placeholder="Ask about modules, pricing, timelines&hellip;" class="chat-input" />
-    <button id="chat-send" class="chat-send">SEND</button>
+    <input id="chat-input" placeholder={dict.placeholder} class="chat-input" />
+    <button id="chat-send" class="chat-send">{dict.send}</button>
   </div>
 </div>
 
@@ -139,5 +146,7 @@ import BrandMark from './BrandMark.astro';
     inputEl: document.getElementById('chat-input') as HTMLInputElement,
     sendBtn: document.getElementById('chat-send') as HTMLButtonElement,
     theme: 'light',
+    greeting: widget.dataset.greeting ?? '',
+    offlineFallback: widget.dataset.offline ?? '',
   });
 </script>
