@@ -1,6 +1,7 @@
 ---
 import BrandMark from './BrandMark.astro';
 import { publish } from '../config/site';
+import { productPath } from '../config/products';
 
 interface Props {
   variant?: 'full' | 'back';
@@ -16,6 +17,7 @@ const { variant = 'full', maxWidth = '1200px' } = Astro.props;
     </a>
     {variant === 'full' ? (
       <nav class="nav-full">
+        {publish.products_block && <a href="#products" class="nav-products" data-products-extra>{productPath.navLabel}</a>}
         <a href="#what">What we do</a>
         {publish.partners && <a href="#trust">Trust</a>}
         <a href="/communicator">Contacts</a>
@@ -73,6 +75,10 @@ const { variant = 'full', maxWidth = '1200px' } = Astro.props;
   }
   .nav-full a:hover, .nav-back a:hover {
     color: var(--ink);
+  }
+  /* Narrow screens: the hero and the footer already link to #products. */
+  @media (max-width: 640px) {
+    .nav-products { display: none; }
   }
   .btn-message {
     cursor: pointer;
